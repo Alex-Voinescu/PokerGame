@@ -1,0 +1,12 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="PokerLogic/PokerLogic.vcxproj" Id="0ce25873-13d5-49d0-b3a8-5f2693363968" />
+  <Project Path="PokerTests/PokerTests.vcxproj" Id="7346beec-0313-46ea-8e84-b2d7120640c3" />
+  <Project Path="PokerUI/PokerUI.vcxproj" Id="d6da67e2-fc9b-49b7-87a9-a1c19497871d">
+    <BuildType Project="Debug" />
+    <Platform Project="x64" />
+  </Project>
+</Solution>
