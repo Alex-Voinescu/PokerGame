@@ -151,6 +151,8 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="Enums\CardRank.h" />
+    <ClInclude Include="Enums\CardSuit.h" />
     <ClInclude Include="framework.h" />
   </ItemGroup>
   <ItemGroup>
