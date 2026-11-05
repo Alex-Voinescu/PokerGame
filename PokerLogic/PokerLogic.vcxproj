@@ -155,9 +155,11 @@
     <ClInclude Include="Enums\CardSuit.h" />
     <ClInclude Include="framework.h" />
     <ClInclude Include="Models\Card.h" />
+    <ClInclude Include="Models\Deck.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Models\Card.cpp" />
+    <ClCompile Include="Models\Deck.cpp" />
     <ClCompile Include="PokerLogic.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
