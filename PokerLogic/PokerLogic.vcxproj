@@ -160,10 +160,12 @@
     <ClInclude Include="framework.h" />
     <ClInclude Include="Models\Card.h" />
     <ClInclude Include="Models\Deck.h" />
+    <ClInclude Include="Models\Player.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Models\Card.cpp" />
     <ClCompile Include="Models\Deck.cpp" />
+    <ClCompile Include="Models\Player.cpp" />
     <ClCompile Include="PokerLogic.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
