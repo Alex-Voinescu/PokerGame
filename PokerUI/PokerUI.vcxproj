@@ -56,8 +56,24 @@
     <QtRcc Include="PokerUI.qrc" />
     <QtUic Include="PokerUI.ui" />
     <QtMoc Include="PokerUI.h" />
+    <ClCompile Include="MainMenuWidget.cpp" />
     <ClCompile Include="PokerUI.cpp" />
     <ClCompile Include="main.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <QtMoc Include="MainMenuWidget.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="avatar_01.png" />
+    <Image Include="avatar_02.png" />
+    <Image Include="avatar_03.png" />
+    <Image Include="avatar_04.png" />
+    <Image Include="avatar_05.png" />
+    <Image Include="avatar_06.png" />
+    <Image Include="avatar_07.png" />
+    <Image Include="avatar_08.png" />
+    <Image Include="avatar_09.png" />
+    <Image Include="avatar_10.png" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">
