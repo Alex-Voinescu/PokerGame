@@ -154,6 +154,7 @@
     <ClInclude Include="Enums\CardRank.h" />
     <ClInclude Include="Enums\CardSuit.h" />
     <ClInclude Include="Enums\PlayerStatus.h" />
+    <ClInclude Include="Enums\PlayerType.h" />
     <ClInclude Include="framework.h" />
     <ClInclude Include="Models\Card.h" />
     <ClInclude Include="Models\Deck.h" />
