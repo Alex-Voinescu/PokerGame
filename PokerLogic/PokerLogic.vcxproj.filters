@@ -30,6 +30,9 @@
     <ClInclude Include="Models\Deck.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Enums\PlayerStatus.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="PokerLogic.cpp">
