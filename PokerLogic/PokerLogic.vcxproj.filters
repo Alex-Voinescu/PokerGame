@@ -45,6 +45,9 @@
     <ClInclude Include="Models\Player.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Enums\BotDifficulty.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="PokerLogic.cpp">
