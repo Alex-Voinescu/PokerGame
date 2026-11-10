@@ -3,7 +3,8 @@
 #include <limits>
 
 Player::Player(const std::string& name, PlayerType playerType, int chips)
-	: m_name(name), m_playerType(playerType), m_chips(chips), m_status(PlayerStatus::Active), m_privateCards(std::nullopt)
+	: m_name(name), m_playerType(playerType), m_chips(chips), 
+	m_currentBet(0), m_status(PlayerStatus::Active), m_privateCards(std::nullopt)
 {
 	if (chips < 0)
 	{
@@ -34,6 +35,16 @@ PlayerStatus Player::getStatus() const
 const std::optional<std::array<Card, 2>>& Player::getPrivateCards() const
 {
 	return m_privateCards;
+}
+
+int Player::getCurrentBet() const
+{
+	return m_currentBet;
+}
+
+void Player::resetCurrentBet()
+{
+	m_currentBet = 0;
 }
 
 void Player::addChips(int amount)
