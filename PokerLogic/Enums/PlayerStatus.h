@@ -4,5 +4,6 @@ enum class PlayerStatus
 {
 	Active,
 	Folded,
-	AllIn
+	AllIn,
+	Eliminated
 };
