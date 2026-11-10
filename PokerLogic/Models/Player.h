@@ -18,7 +18,8 @@ public:
 	int getChips() const;
 	PlayerStatus getStatus() const;
 	const std::optional<std::array<Card, 2>>& getPrivateCards() const;
-	int getCurrentBet() const;
+	int getCurrentBetRound() const;
+	int getTotalContributionHand() const;
 
 	void addChips(int amount);
 	void deductChips(int amount);
@@ -31,11 +32,13 @@ private:
 	std::string m_name;
 	PlayerType m_playerType;
 	int m_chips;
-	int m_currentBet;
+	int m_currentBetRound;
+	int m_totalContributionHand;
 	PlayerStatus m_status;
 	std::optional<std::array<Card, 2>> m_privateCards;
 
 	void setStatus(PlayerStatus status);
-	void resetCurrentBet();
+	void resetCurrentBetRound();
+	void resetTotalContributionHand();
 };
 

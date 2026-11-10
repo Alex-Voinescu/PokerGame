@@ -4,7 +4,8 @@
 
 Player::Player(const std::string& name, PlayerType playerType, int chips)
 	: m_name(name), m_playerType(playerType), m_chips(chips), 
-	m_currentBet(0), m_status(PlayerStatus::Active), m_privateCards(std::nullopt)
+	m_currentBetRound(0), m_totalContributionHand(0),
+	m_status(PlayerStatus::Active), m_privateCards(std::nullopt)
 {
 	if (chips < 0)
 	{
@@ -37,14 +38,24 @@ const std::optional<std::array<Card, 2>>& Player::getPrivateCards() const
 	return m_privateCards;
 }
 
-int Player::getCurrentBet() const
+int Player::getCurrentBetRound() const
 {
-	return m_currentBet;
+	return m_currentBetRound;
 }
 
-void Player::resetCurrentBet()
+int Player::getTotalContributionHand() const
 {
-	m_currentBet = 0;
+	return m_totalContributionHand;
+}
+
+void Player::resetCurrentBetRound()
+{
+	m_currentBetRound = 0;
+}
+
+void Player::resetTotalContributionHand()
+{
+	m_totalContributionHand = 0;
 }
 
 void Player::addChips(int amount)
