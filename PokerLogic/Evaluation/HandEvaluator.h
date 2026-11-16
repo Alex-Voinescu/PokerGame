@@ -24,6 +24,11 @@ public:
 		const std::vector<Card>& communityCards
 	);
 
+	static HandComparison compareHands(
+		const HandResult& first, 
+		const HandResult& second
+	);
+
 private:
 
 	static std::vector<std::array<Card, HandEvaluatorConstants::CARDS_PER_HAND>> generateCombinations(
@@ -31,7 +36,6 @@ private:
 		const std::vector<Card>& communityCards
 	);
 	static HandResult evaluateFiveCards(const std::array<Card, HandEvaluatorConstants::CARDS_PER_HAND>& cards);
-	static HandComparison compareHands(const HandResult& first, const HandResult& second);
 	static bool isFlush(const std::array<Card, HandEvaluatorConstants::CARDS_PER_HAND>& cards);
 	static bool isStraight(const std::array<Card, HandEvaluatorConstants::CARDS_PER_HAND>& cards);
 	static std::vector<CardRank> getTieBreakers(
