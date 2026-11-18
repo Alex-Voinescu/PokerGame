@@ -34,6 +34,18 @@ void PokerTable::startHand()
 	postBlinds();
 	dealPrivateCards();
 	setFirstPlayerToAct();
+
+	int playersWhoCanAct = getPlayersWhoCanActCount();
+
+	if (getPlayersInHandCount() >= 2 &&
+		(playersWhoCanAct == 0 ||
+			(playersWhoCanAct == 1 &&
+				m_currentPlayerIndex != -1 &&
+				m_players[m_currentPlayerIndex].getCurrentBetRound()
+				== m_currentBetRound)))
+	{
+		advanceStage();
+	}
 }
 
 void PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
@@ -249,7 +261,8 @@ bool PokerTable::isActionValid(int playerIndex, PlayerAction action, int amount)
 	case PlayerAction::Call:
 		return m_players[playerIndex].getCurrentBetRound() < m_currentBetRound;
 	case PlayerAction::Bet:
-		return m_currentStage != GameStage::PreFlop &&
+		return getPlayersWhoCanActCount() > 1 &&
+			m_currentStage != GameStage::PreFlop &&
 			m_currentBetRound == 0 &&
 			amount >= BIG_BLIND &&
 			amount <= m_players[playerIndex].getChips();
@@ -259,7 +272,8 @@ bool PokerTable::isActionValid(int playerIndex, PlayerAction action, int amount)
 			(m_currentBetRound - m_lastBetLevelWhenActed[playerIndex]
 				>= m_raiseReopenThreshold[playerIndex]);
 
-		return m_currentBetRound > 0 &&
+		return getPlayersWhoCanActCount() > 1 &&
+			m_currentBetRound > 0 &&
 			m_players[playerIndex].getCurrentBetRound() < m_currentBetRound &&
 			raiseReopened &&
 			amount >= m_lastFullRaiseAmount &&
@@ -267,7 +281,20 @@ bool PokerTable::isActionValid(int playerIndex, PlayerAction action, int amount)
 			<= m_players[playerIndex].getChips();
 	}
 	case PlayerAction::AllIn:
-		return m_players[playerIndex].getChips() > 0;
+	{
+		if (m_players[playerIndex].getChips() <= 0)
+			return false;
+
+		if (getPlayersWhoCanActCount() <= 1)
+		{
+			int allInBet = m_players[playerIndex].getCurrentBetRound()
+				+ m_players[playerIndex].getChips();
+
+			return allInBet <= m_currentBetRound;
+		}
+
+		return true;
+	}
 	default:
 		return false;
 	}
@@ -347,7 +374,7 @@ void PokerTable::advanceStage()
 	setFirstPlayerToAct();
 
 	if (getPlayersInHandCount() >= 2 &&
-		getPlayersWhoCanActCount() == 0)
+		getPlayersWhoCanActCount() <= 1)
 	{
 		advanceStage();
 	}
