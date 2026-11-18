@@ -700,7 +700,8 @@ int PokerTable::getNextActivePlayer(int playerIndex) const
 {
 	int numberOfPlayers = static_cast<int>(m_players.size());
 
-	while (m_players[playerIndex].m_status == PlayerStatus::Eliminated)
+	while (m_players[playerIndex].m_status == PlayerStatus::Eliminated ||
+		m_players[playerIndex].m_chips <= 0)
 	{
 		playerIndex = (playerIndex + 1) % numberOfPlayers;
 	}
