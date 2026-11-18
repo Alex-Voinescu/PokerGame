@@ -13,5 +13,7 @@ public:
 
 private:
     Ui::PokerUIClass ui;
+
+    void showMainMenu();
 };
 

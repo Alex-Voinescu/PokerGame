@@ -57,6 +57,7 @@
     <QtUic Include="PokerUI.ui" />
     <QtMoc Include="PokerUI.h" />
     <ClCompile Include="MainMenuWidget.cpp" />
+    <ClCompile Include="PokerTableWidget.cpp" />
     <ClCompile Include="PokerUI.cpp" />
     <ClCompile Include="main.cpp" />
   </ItemGroup>
@@ -74,6 +75,9 @@
     <Image Include="avatar_08.png" />
     <Image Include="avatar_09.png" />
     <Image Include="avatar_10.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <QtMoc Include="PokerTableWidget.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">

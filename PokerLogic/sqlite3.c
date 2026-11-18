@@ -24049,7 +24049,8 @@ static const char * const sqlite3azCompileOpt[] = {
 #ifdef SQLITE_SORTER_PMASZ
   "SORTER_PMASZ=" CTIMEOPT_VAL(SQLITE_SORTER_PMASZ),
 #endif
-#ifdef SQLITE_SOUNDEX
+#ifdef SQLITE_
+  EX
   "SOUNDEX",
 #endif
 #ifdef SQLITE_STAT4_SAMPLES
