@@ -451,7 +451,7 @@ void PokerTable::distributePot()
 	for (const Pot& pot : pots)
 	{
 		if (pot.eligiblePlayers.empty())
-			continue;
+			throw std::logic_error("Pot has no eligible players");
 
 		std::vector<int> winners;
 		int bestPlayerIndex = pot.eligiblePlayers[0];
