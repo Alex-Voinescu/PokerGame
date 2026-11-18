@@ -302,19 +302,28 @@ void PokerTable::advanceStage()
 		break;
 	}
 
-	if (m_currentStage != GameStage::Showdown)
+	if (m_currentStage == GameStage::Showdown)
 	{
-		m_currentBetRound = 0;
-		m_lastFullRaiseAmount = BIG_BLIND;
-
-		for (Player& player : m_players)
-			player.resetCurrentBetRound();
-
-		std::fill(m_hasActed.begin(), m_hasActed.end(), false);
+		endHand();
+		return;
 	}
+
+	m_currentBetRound = 0;
+	m_lastFullRaiseAmount = BIG_BLIND;
+
+	for (Player& player : m_players)
+		player.resetCurrentBetRound();
+
+	std::fill(m_hasActed.begin(), m_hasActed.end(), false);
 
 	dealCommunityCards(m_currentStage);
 	setFirstPlayerToAct();
+
+	if (getPlayersInHandCount() >= 2 &&
+		getPlayersWhoCanActCount() == 0)
+	{
+		advanceStage();
+	}
 }
 
 void PokerTable::endHand()
