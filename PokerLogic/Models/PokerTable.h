@@ -46,6 +46,9 @@ private:
 
 	std::array<Player, 5> m_players;
 	std::array<bool, 5> m_hasActed;
+	std::array<int, 5> m_lastBetLevelWhenActed;
+	std::array<int, 5> m_raiseReopenThreshold;
+
 	Deck m_deck;
 	std::vector<Card> m_communityCards;
 

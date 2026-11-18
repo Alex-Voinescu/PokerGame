@@ -13,7 +13,8 @@ PokerTable::PokerTable(const std::string& playerName, BotDifficulty difficulty)
 		Player("Bot 3", PlayerType::Bot, INITIAL_CHIPS),
 		Player("Bot 4", PlayerType::Bot, INITIAL_CHIPS)
 	},
-	m_hasActed{},
+	m_hasActed{}, m_lastBetLevelWhenActed{},
+	m_raiseReopenThreshold{},
 	m_difficulty(difficulty), m_currentStage(GameStage::PreFlop),
 	m_pot(0), m_currentBetRound(0), m_lastFullRaiseAmount(BIG_BLIND),
 	m_dealerIndex(0), m_currentPlayerIndex(0), 
@@ -62,6 +63,9 @@ void PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
 		if (player.getChips() == 0)
 			player.setStatus(PlayerStatus::AllIn);
 			
+		m_lastBetLevelWhenActed[playerIndex] = m_currentBetRound;
+		m_raiseReopenThreshold[playerIndex] = m_lastFullRaiseAmount;
+
 		break;
 	}
 	case PlayerAction::Bet:
@@ -74,6 +78,9 @@ void PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
 
 		if (player.getChips() == 0)
 			player.setStatus(PlayerStatus::AllIn);
+
+		m_lastBetLevelWhenActed[playerIndex] = m_currentBetRound;
+		m_raiseReopenThreshold[playerIndex] = m_lastFullRaiseAmount;
 
 		for (int i = 0; i < static_cast<int>(m_players.size()); i++)
 		{
@@ -100,6 +107,9 @@ void PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
 		if (player.getChips() == 0)
 			player.setStatus(PlayerStatus::AllIn);
 
+		m_lastBetLevelWhenActed[playerIndex] = m_currentBetRound;
+		m_raiseReopenThreshold[playerIndex] = m_lastFullRaiseAmount;
+
 		for (int i = 0; i < static_cast<int>(m_players.size()); i++)
 		{
 			if (i != playerIndex &&
@@ -124,9 +134,11 @@ void PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
 		player.m_totalContributionHand += amountToPay;
 		player.setStatus(PlayerStatus::AllIn);
 
-		m_currentBetRound = std::max(m_currentBetRound, player.getCurrentBetRound());
+		m_currentBetRound = std::max(m_currentBetRound, 
+			player.getCurrentBetRound());
 
-		if (raiseIncrement >= m_lastFullRaiseAmount && raiseIncrement > 0)
+		if (raiseIncrement >= m_lastFullRaiseAmount && 
+			raiseIncrement > 0)
 		{
 			m_lastFullRaiseAmount = raiseIncrement;
 
@@ -147,6 +159,7 @@ void PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
 	}
 
 	m_hasActed[playerIndex] = true;
+	m_lastBetLevelWhenActed[playerIndex] = m_currentBetRound;
 
 	if (getPlayersInHandCount() == 1)
 	{
@@ -241,11 +254,18 @@ bool PokerTable::isActionValid(int playerIndex, PlayerAction action, int amount)
 			amount >= BIG_BLIND &&
 			amount <= m_players[playerIndex].getChips();
 	case PlayerAction::Raise:
+	{
+		bool raiseReopened = !m_hasActed[playerIndex] ||
+			(m_currentBetRound - m_lastBetLevelWhenActed[playerIndex]
+				>= m_raiseReopenThreshold[playerIndex]);
+
 		return m_currentBetRound > 0 &&
 			m_players[playerIndex].getCurrentBetRound() < m_currentBetRound &&
+			raiseReopened &&
 			amount >= m_lastFullRaiseAmount &&
 			amount + (m_currentBetRound - m_players[playerIndex].getCurrentBetRound())
 			<= m_players[playerIndex].getChips();
+	}
 	case PlayerAction::AllIn:
 		return m_players[playerIndex].getChips() > 0;
 	default:
@@ -317,6 +337,12 @@ void PokerTable::advanceStage()
 
 	std::fill(m_hasActed.begin(), m_hasActed.end(), false);
 
+	std::fill(m_lastBetLevelWhenActed.begin(),
+		m_lastBetLevelWhenActed.end(), 0);
+
+	std::fill(m_raiseReopenThreshold.begin(),
+		m_raiseReopenThreshold.end(), 0);
+
 	dealCommunityCards(m_currentStage);
 	setFirstPlayerToAct();
 
@@ -359,6 +385,12 @@ void PokerTable::resetHand()
 	m_currentStage = GameStage::PreFlop;
 
 	std::fill(m_hasActed.begin(), m_hasActed.end(), false);
+
+	std::fill(m_lastBetLevelWhenActed.begin(),
+		m_lastBetLevelWhenActed.end(), 0);
+
+	std::fill(m_raiseReopenThreshold.begin(),
+		m_raiseReopenThreshold.end(), 0);
 
 	for (Player& player : m_players)
 	{
