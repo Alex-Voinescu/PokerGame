@@ -431,6 +431,10 @@ void PokerTable::resetHand()
 
 void PokerTable::distributePot()
 {
+	int initialPot = m_pot;
+	int totalRefunded = 0;
+	int totalDistributed = 0;
+
 	for (const Player& player : m_players)
 	{
 		if (player.getStatus() == PlayerStatus::Active ||
@@ -493,6 +497,8 @@ void PokerTable::distributePot()
 
 		if (contributingPlayers == 1)
 		{
+			bool refunded = false;
+
 			for (Player& player : m_players)
 			{
 				if (player.getTotalContributionHand() >= level)
@@ -500,9 +506,15 @@ void PokerTable::distributePot()
 					player.addChips(contributionAmount);
 					player.m_totalContributionHand -= contributionAmount;
 					m_pot -= contributionAmount;
+					totalRefunded += contributionAmount;
+
+					refunded = true;
 					break;
 				}
 			}
+
+			if (!refunded)
+				throw std::logic_error("Uncalled contribution has no owner");
 		}
 		previousLevel = level;
 	}
@@ -511,7 +523,10 @@ void PokerTable::distributePot()
 	{
 		if (pot.eligiblePlayers.empty())
 			throw std::logic_error("Pot has no eligible players");
+	}
 
+	for (const Pot& pot : pots)
+	{
 		std::vector<int> winners;
 		int bestPlayerIndex = pot.eligiblePlayers[0];
 
@@ -552,6 +567,7 @@ void PokerTable::distributePot()
 		for (int winnerIndex : winners)
 		{
 			m_players[winnerIndex].addChips(share);
+			totalDistributed += share;
 		}
 
 		int currentIndex = m_dealerIndex;
@@ -564,10 +580,14 @@ void PokerTable::distributePot()
 				!= winners.end())
 			{
 				m_players[currentIndex].addChips(1);
+				totalDistributed++;
 				remainder--;
 			}
 		}
 	}
+
+	if (totalRefunded + totalDistributed != initialPot)
+		throw std::logic_error("Chip conservation error");
 
 	m_pot = 0;
 }
