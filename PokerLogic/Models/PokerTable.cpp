@@ -3,6 +3,7 @@
 #include "../Evaluation/HandEvaluator.h"
 
 #include <algorithm>
+#include <stdexcept>
 
 PokerTable::PokerTable(const std::string& playerName, BotDifficulty difficulty)
 	: m_players{
@@ -371,6 +372,16 @@ void PokerTable::resetHand()
 
 void PokerTable::distributePot()
 {
+	for (const Player& player : m_players)
+	{
+		if (player.getStatus() == PlayerStatus::Active ||
+			player.getStatus() == PlayerStatus::AllIn)
+		{
+			if (!player.getPrivateCards().has_value())
+				throw std::logic_error("Player in hand has no private cards");
+		}
+	}
+
 	std::vector<int> contributionLevels;
 
 	for (const Player& player : m_players)
@@ -449,9 +460,6 @@ void PokerTable::distributePot()
 
 		const auto& privateCards = m_players[bestPlayerIndex].getPrivateCards();	
 
-		if (!privateCards.has_value())
-			continue;
-
 		HandResult bestHand = HandEvaluator::evaluateHand(
 			*privateCards, m_communityCards);
 
@@ -460,9 +468,6 @@ void PokerTable::distributePot()
 			int playerIndex = pot.eligiblePlayers[i];
 
 			const auto& privateCards = m_players[playerIndex].getPrivateCards();
-
-			if (!privateCards.has_value())
-				continue;
 
 			HandResult currentHand = HandEvaluator::evaluateHand(
 				*privateCards, m_communityCards);
