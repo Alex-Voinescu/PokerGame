@@ -175,7 +175,13 @@
     <ClCompile Include="Models\Deck.cpp" />
     <ClCompile Include="Models\Player.cpp" />
     <ClCompile Include="Models\PokerTable.cpp" />
+    <ClInclude Include="pokerDb.h" />
+    <ClInclude Include="sqlite3.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="pokerDb.cpp" />
     <ClCompile Include="PokerLogic.cpp" />
+    <ClCompile Include="sqlite3.c" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

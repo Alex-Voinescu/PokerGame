@@ -64,6 +64,10 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Models\Pot.h">
+    <ClInclude Include="sqlite3.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="pokerDb.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
@@ -84,6 +88,10 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Evaluation\HandEvaluator.cpp">
+    <ClCompile Include="sqlite3.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="pokerDb.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

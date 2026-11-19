@@ -10,8 +10,7 @@
     <ProjectGuid>{D6DA67E2-FC9B-49B7-87A9-A1C19497871D}</ProjectGuid>
     <Keyword>QtVS_v304</Keyword>
     <WindowsTargetPlatformVersion Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">10.0</WindowsTargetPlatformVersion>
-    <QtMsBuild Condition="'$(QtMsBuild)'=='' OR !Exists('$(QtMsBuild)\qt.targets')"
-      >$(MSBuildProjectDirectory)\QtMsBuild</QtMsBuild>
+    <QtMsBuild Condition="'$(QtMsBuild)'=='' OR !Exists('$(QtMsBuild)\qt.targets')">$(MSBuildProjectDirectory)\QtMsBuild</QtMsBuild>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'" Label="Configuration">
@@ -25,15 +24,12 @@
     <Import Project="$(QtMsBuild)\qt_defaults.props" />
   </ImportGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'" Label="QtSettings">
-    <QtInstall>Qt 6.9.3 MSVC 2022</QtInstall>
+    <QtInstall>6.9.3_msvc2022_64</QtInstall>
     <QtModules>core;gui;widgets</QtModules>
     <QtBuildConfig>debug</QtBuildConfig>
   </PropertyGroup>
-  <Target Name="QtMsBuildNotFound"
-    BeforeTargets="CustomBuild;ClCompile"
-    Condition="!Exists('$(QtMsBuild)\qt.targets') or !Exists('$(QtMsBuild)\qt.props')">
-    <Message Importance="High"
-      Text="QtMsBuild: could not locate qt.targets, qt.props; project may not build correctly." />
+  <Target Name="QtMsBuildNotFound" BeforeTargets="CustomBuild;ClCompile" Condition="!Exists('$(QtMsBuild)\qt.targets') or !Exists('$(QtMsBuild)\qt.props')">
+    <Message Importance="High" Text="QtMsBuild: could not locate qt.targets, qt.props; project may not build correctly." />
   </Target>
   <ImportGroup Label="ExtensionSettings" />
   <ImportGroup Label="Shared" />
@@ -57,12 +53,31 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <QtRcc Include="PokerUI.qrc"/>
-    <QtUic Include="PokerUI.ui"/>
-    <QtMoc Include="PokerUI.h"/>
-    <ClCompile Include="PokerUI.cpp"/>
-    <ClCompile Include="main.cpp"/>
-
+    <QtRcc Include="PokerUI.qrc" />
+    <QtUic Include="PokerUI.ui" />
+    <QtMoc Include="PokerUI.h" />
+    <ClCompile Include="MainMenuWidget.cpp" />
+    <ClCompile Include="PokerTableWidget.cpp" />
+    <ClCompile Include="PokerUI.cpp" />
+    <ClCompile Include="main.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <QtMoc Include="MainMenuWidget.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="avatar_01.png" />
+    <Image Include="avatar_02.png" />
+    <Image Include="avatar_03.png" />
+    <Image Include="avatar_04.png" />
+    <Image Include="avatar_05.png" />
+    <Image Include="avatar_06.png" />
+    <Image Include="avatar_07.png" />
+    <Image Include="avatar_08.png" />
+    <Image Include="avatar_09.png" />
+    <Image Include="avatar_10.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <QtMoc Include="PokerTableWidget.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">
