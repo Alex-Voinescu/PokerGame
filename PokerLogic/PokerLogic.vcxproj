@@ -162,7 +162,6 @@
     <ClInclude Include="Evaluation\HandEvaluator.h" />
     <ClInclude Include="Evaluation\HandRank.h" />
     <ClInclude Include="Evaluation\HandResult.h" />
-    <ClInclude Include="framework.h" />
     <ClInclude Include="Models\Card.h" />
     <ClInclude Include="Models\Deck.h" />
     <ClInclude Include="Models\Player.h" />
