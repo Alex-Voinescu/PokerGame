@@ -2,9 +2,7 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <optional>
 #include <stdexcept>
-#include <unordered_map>
 #include <utility>
 
 using HandEvaluatorConstants::TOTAL_CARDS;
@@ -12,7 +10,7 @@ using HandEvaluatorConstants::CARDS_PER_HAND;
 using HandEvaluatorConstants::TOTAL_COMBINATIONS;
 
 HandResult HandEvaluator::evaluateHand(
-	const std::array<Card, 2>& privateCards, 
+	const std::array<Card, 2>& privateCards,
 	const std::vector<Card>& communityCards
 )
 {
@@ -74,24 +72,104 @@ std::vector<std::array<Card, CARDS_PER_HAND>> HandEvaluator::generateCombination
 	return combinations;
 }
 
-HandResult HandEvaluator::evaluateFiveCards(const std::array<Card, CARDS_PER_HAND>& cards)
+std::array<Card, HandEvaluatorConstants::CARDS_PER_HAND>
+HandEvaluator::sortCardsDescending(
+	const std::array<Card, HandEvaluatorConstants::CARDS_PER_HAND>& cards)
 {
-	std::array<Card, CARDS_PER_HAND> sortedCards = cards;
+	auto sortedCards = cards;
 
-	auto comparator = [](const Card& first, const Card& second)
+	std::sort(sortedCards.begin(), sortedCards.end(),
+		[](const Card& first, const Card& second)
 		{
 			return first.getRank() > second.getRank();
-		};
+		});
 
-	std::sort(sortedCards.begin(), sortedCards.end(), comparator);
+	return sortedCards;
+}
+
+std::array<Card, HandEvaluatorConstants::CARDS_PER_HAND>
+HandEvaluator::sortCardsAscending(
+	const std::array<Card, HandEvaluatorConstants::CARDS_PER_HAND>& cards)
+{
+	auto sortedCards = cards;
+
+	std::sort(sortedCards.begin(), sortedCards.end(),
+		[](const Card& first, const Card& second)
+		{
+			return first.getRank() < second.getRank();
+		});
+
+	return sortedCards;
+}
+
+std::unordered_map<CardRank, int> HandEvaluator::countRanks(
+	const std::array<Card, HandEvaluatorConstants::CARDS_PER_HAND>& cards)
+{
+	std::unordered_map<CardRank, int> rankCounts;
+
+	for (const Card& card : cards)
+	{
+		rankCounts[card.getRank()]++;
+	}
+
+	return rankCounts;
+}
+
+std::optional<CardRank> HandEvaluator::findRankWithCount(
+	const std::unordered_map<CardRank, int>& rankCounts, 
+	int targetCount)
+{
+	for (const auto& [rank, count] : rankCounts)
+	{
+		if (count == targetCount)
+			return rank;
+	}
+
+	return std::nullopt;
+}
+
+void HandEvaluator::appendRemainingRanks(
+	std::vector<CardRank>& tieBreakers, 
+	const std::array<Card, HandEvaluatorConstants::CARDS_PER_HAND>& sortedCards, 
+	CardRank excludedRank)
+{
+	for (const Card& card : sortedCards)
+	{
+		if (card.getRank() != excludedRank)
+			tieBreakers.push_back(card.getRank());
+	}
+}
+
+CardRank HandEvaluator::getStraightHighCard(
+	const std::array<Card, HandEvaluatorConstants::CARDS_PER_HAND>& sortedCards)
+{
+	if (sortedCards[0].getRank() == CardRank::Ace &&
+		sortedCards[1].getRank() == CardRank::Five)
+	{
+		return CardRank::Five;
+	}
+
+	return sortedCards[0].getRank();
+}
+
+void HandEvaluator::appendAllRanks(
+	std::vector<CardRank>& tieBreakers, 
+	const std::array<Card, HandEvaluatorConstants::CARDS_PER_HAND>& sortedCards)
+{
+	for (const Card& card : sortedCards)
+		tieBreakers.push_back(card.getRank());
+}
+
+HandResult HandEvaluator::evaluateFiveCards(const std::array<Card, CARDS_PER_HAND>& cards)
+{
+	std::array<Card, CARDS_PER_HAND> sortedCards =
+		sortCardsDescending(cards);
 
 	bool flush = isFlush(sortedCards);
 	bool straight = isStraight(sortedCards);
 
-	std::unordered_map<CardRank, int> rankCounts;
-
-	for (const Card& card : sortedCards)
-		rankCounts[card.getRank()]++;
+	std::unordered_map<CardRank, int> rankCounts =
+		countRanks(cards);
 
 	if (flush && straight &&
 		sortedCards[0].getRank() == CardRank::Ace &&
@@ -238,13 +316,7 @@ bool HandEvaluator::isStraight(const std::array<Card, CARDS_PER_HAND>& cards)
 {
 	bool isNormalStraight = true;
 
-	auto comparator = [](const Card& first, const Card& second)
-		{
-			return first.getRank() < second.getRank();
-		};
-
-	std::array<Card, CARDS_PER_HAND> sortedCards = cards;
-	std::sort(sortedCards.begin(), sortedCards.end(), comparator);
+	std::array<Card, CARDS_PER_HAND> sortedCards = sortCardsAscending(cards);
 
 	for (int i = 0; i < CARDS_PER_HAND - 1; i++)
 	{
@@ -277,52 +349,29 @@ std::vector<CardRank> HandEvaluator::getTieBreakers(
 	std::vector<CardRank> tieBreakers;
 	tieBreakers.reserve(CARDS_PER_HAND);
 
-	std::array<Card, CARDS_PER_HAND> sortedCards = cards;
+	std::array<Card, CARDS_PER_HAND> sortedCards =
+		sortCardsDescending(cards);
 
-	auto comparator = [](const Card& first, const Card& second)
-		{
-			return first.getRank() > second.getRank();
-		};
-
-	std::sort(sortedCards.begin(), sortedCards.end(), comparator);
-
-	std::unordered_map<CardRank, int> rankCounts;
-
-	for (const Card& card : sortedCards)
-	{
-		rankCounts[card.getRank()]++;
-	}
+	std::unordered_map<CardRank, int> rankCounts =
+		countRanks(sortedCards);
 
 	switch (rank)
 	{
 	case HandRank::HighCard:
-
-		for (const Card& card : sortedCards)
-			tieBreakers.push_back(card.getRank());
+		appendAllRanks(tieBreakers, sortedCards);
 		break;
 	case HandRank::OnePair:
 	{
-		std::optional<CardRank> pairRank;
-
-		for (const auto& [rank, count] : rankCounts)
-		{
-			if (count == 2)
-			{
-				pairRank = rank;
-				break;
-			}
-		}
+		std::optional<CardRank> pairRank =
+			findRankWithCount(rankCounts, 2);
 
 		if (!pairRank.has_value())
 			throw std::logic_error("OnePair hand must contain a pair.");
 
 		tieBreakers.push_back(pairRank.value());
 
-		for (const Card& card : sortedCards)
-		{
-			if (card.getRank() != pairRank.value())
-				tieBreakers.push_back(card.getRank());
-		}
+		appendRemainingRanks(tieBreakers, sortedCards, pairRank.value());
+
 		break;
 	}
 	case HandRank::TwoPair:
@@ -369,44 +418,23 @@ std::vector<CardRank> HandEvaluator::getTieBreakers(
 	}
 	case HandRank::ThreeOfAKind:
 	{
-		std::optional<CardRank> threeOfAKindRank;
-
-		for (const auto& [rank, count] : rankCounts)
-		{
-			if (count == 3)
-			{
-				threeOfAKindRank = rank;
-				break;
-			}
-		}
+		std::optional<CardRank> threeOfAKindRank =
+			findRankWithCount(rankCounts, 3);
 
 		if (!threeOfAKindRank.has_value())
 			throw std::logic_error("ThreeOfAKind hand must contain three of a kind.");
 
 		tieBreakers.push_back(threeOfAKindRank.value());
 
-		for (const Card& card : sortedCards)
-		{
-			if (card.getRank() != threeOfAKindRank.value())
-				tieBreakers.push_back(card.getRank());
-		}
+		appendRemainingRanks(tieBreakers, sortedCards, threeOfAKindRank.value());
 
 		break;
 	}
 	case HandRank::Straight:
-		if (sortedCards[0].getRank() == CardRank::Ace &&
-			sortedCards[1].getRank() == CardRank::Five)
-		{
-			tieBreakers.push_back(CardRank::Five);
-		}
-		else
-		{
-			tieBreakers.push_back(sortedCards[0].getRank());
-		}
+		tieBreakers.push_back(getStraightHighCard(sortedCards));
 		break;
 	case HandRank::Flush:
-		for (const Card& card : sortedCards)
-			tieBreakers.push_back(card.getRank());
+		appendAllRanks(tieBreakers, sortedCards);
 		break;
 	case HandRank::FullHouse:
 	{
@@ -432,39 +460,20 @@ std::vector<CardRank> HandEvaluator::getTieBreakers(
 	}
 	case HandRank::FourOfAKind:
 	{
-		std::optional<CardRank> fourOfAKindRank;
-		for (const auto& [rank, count] : rankCounts)
-		{
-			if (count == 4)
-			{
-				fourOfAKindRank = rank;
-				break;
-			}
-		}
+		std::optional<CardRank> fourOfAKindRank =
+			findRankWithCount(rankCounts, 4);
 
 		if (!fourOfAKindRank.has_value())
 			throw std::logic_error("FourOfAKind hand must contain four of a kind.");
 
 		tieBreakers.push_back(fourOfAKindRank.value());
 
-		for (const Card& card : sortedCards)
-		{
-			if (card.getRank() != fourOfAKindRank.value())
-				tieBreakers.push_back(card.getRank());
-		}
+		appendRemainingRanks(tieBreakers, sortedCards, fourOfAKindRank.value());
 
 		break;
 	}
 	case HandRank::StraightFlush:
-		if (sortedCards[0].getRank() == CardRank::Ace &&
-			sortedCards[1].getRank() == CardRank::Five)
-		{
-			tieBreakers.push_back(CardRank::Five);
-		}
-		else
-		{
-			tieBreakers.push_back(sortedCards[0].getRank());
-		}
+		tieBreakers.push_back(getStraightHighCard(sortedCards));
 		break;
 	case HandRank::RoyalFlush:
 		break;
@@ -472,4 +481,3 @@ std::vector<CardRank> HandEvaluator::getTieBreakers(
 
 	return tieBreakers;
 }
-
