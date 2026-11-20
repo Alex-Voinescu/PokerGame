@@ -151,6 +151,7 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="API\Interfaces\IGame.h" />
     <ClInclude Include="Enums\BotDifficulty.h" />
     <ClInclude Include="Enums\CardRank.h" />
     <ClInclude Include="Enums\CardSuit.h" />
