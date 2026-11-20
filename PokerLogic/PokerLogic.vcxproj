@@ -179,7 +179,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pokerDb.cpp" />
-    <ClCompile Include="PokerLogic.cpp" />
     <ClCompile Include="sqlite3.c" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
