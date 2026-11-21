@@ -136,6 +136,36 @@ void PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
 	advanceToNextPlayer();
 }
 
+int PokerTable::getCurrentPlayerIndex() const
+{
+	return m_currentPlayerIndex;
+}
+
+const std::array<Player, 5>& PokerTable::getPlayers() const
+{
+	return m_players;
+}
+
+const std::vector<Card>& PokerTable::getCommunityCards() const
+{
+	return m_communityCards;
+}
+
+GameStage PokerTable::getCurrentStage() const
+{
+	return m_currentStage;
+}
+
+int PokerTable::getPot() const
+{
+	return m_pot;
+}
+
+int PokerTable::getCurrentBet() const
+{
+	return m_currentBetRound;
+}
+
 void PokerTable::initializeDeck()
 {
 	m_deck.reset();

@@ -163,6 +163,7 @@
     <ClInclude Include="Evaluation\HandEvaluator.h" />
     <ClInclude Include="Evaluation\HandRank.h" />
     <ClInclude Include="Evaluation\HandResult.h" />
+    <ClInclude Include="Game\Game.h" />
     <ClInclude Include="Models\Card.h" />
     <ClInclude Include="Models\Deck.h" />
     <ClInclude Include="Models\Player.h" />
@@ -171,6 +172,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Evaluation\HandEvaluator.cpp" />
+    <ClCompile Include="Game\Game.cpp" />
     <ClCompile Include="Models\Card.cpp" />
     <ClCompile Include="Models\Deck.cpp" />
     <ClCompile Include="Models\Player.cpp" />

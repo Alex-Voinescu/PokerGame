@@ -19,6 +19,13 @@ public:
 	void startHand();
 	void processAction(int playerIndex, PlayerAction action, int amount);
 
+	int getCurrentPlayerIndex() const;
+	const std::array<Player, 5>& getPlayers() const;
+	const std::vector<Card>& getCommunityCards() const;
+	GameStage getCurrentStage() const;
+	int getPot() const;
+	int getCurrentBet() const;
+
 private:
 	void initializeDeck();
 
