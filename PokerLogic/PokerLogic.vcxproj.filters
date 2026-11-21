@@ -19,6 +19,12 @@
     <Filter Include="Header Files\API\Interfaces">
       <UniqueIdentifier>{7b44f45e-7189-4413-960c-59d74a75c63e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Factories">
+      <UniqueIdentifier>{893ec7ad-4769-4e82-80b5-b0a5be61352f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Factories">
+      <UniqueIdentifier>{bbfbf962-912f-4fa7-9912-27d109b6482a}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Models\Deck.h">
@@ -87,6 +93,12 @@
     <ClInclude Include="Game\GameEvent.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Factories\GameCreator.h">
+      <Filter>Header Files\Factories</Filter>
+    </ClInclude>
+    <ClInclude Include="Factories\PokerGameCreator.h">
+      <Filter>Header Files\Factories</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Models\Card.cpp">
@@ -112,6 +124,9 @@
     </ClCompile>
     <ClCompile Include="Game\Game.cpp">
       <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Factories\PokerGameCreator.cpp">
+      <Filter>Source Files\Factories</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>
