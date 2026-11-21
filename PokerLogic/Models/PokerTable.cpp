@@ -38,10 +38,10 @@ void PokerTable::startHand()
 		advanceStage();
 }
 
-void PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
+bool PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
 {
 	if (!isActionValid(playerIndex, action, amount))
-		return;
+		return false;
 
 	Player& player = m_players[playerIndex];
 
@@ -124,16 +124,17 @@ void PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
 	if (getPlayersInHandCount() == 1)
 	{
 		endHand();
-		return;
+		return true;
 	}
 
 	if (isBettingRoundComplete())
 	{
 		advanceStage();
-		return;
+		return true;
 	}
 
 	advanceToNextPlayer();
+	return true;
 }
 
 int PokerTable::getCurrentPlayerIndex() const
@@ -164,6 +165,14 @@ int PokerTable::getPot() const
 int PokerTable::getCurrentBet() const
 {
 	return m_currentBetRound;
+}
+
+std::vector<GameEvent> PokerTable::takeEvents()
+{
+	std::vector<GameEvent> events = std::move(m_events);
+	m_events.clear();
+
+	return events;
 }
 
 void PokerTable::initializeDeck()
@@ -854,4 +863,22 @@ int PokerTable::getPlayersWithChipsCount() const
 	}
 
 	return count;
+}
+
+void PokerTable::addEvent(
+	GameEventType type, 
+	int playerIndex, 
+	int amount, 
+	GameStage stage, 
+	PlayerAction action, 
+	const std::vector<Card>& cards)
+{
+	m_events.push_back({
+		type,
+		playerIndex,
+		amount,
+		stage,
+		action,
+		cards
+		});
 }
