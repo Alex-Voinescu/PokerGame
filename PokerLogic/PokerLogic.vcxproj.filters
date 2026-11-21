@@ -16,6 +16,9 @@
     <Filter Include="Header Files\API">
       <UniqueIdentifier>{6a46f7d2-2fcd-45e9-bb2d-5ca3d5fd2a1a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\API\Interfaces">
+      <UniqueIdentifier>{7b44f45e-7189-4413-960c-59d74a75c63e}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Models\Deck.h">
@@ -72,6 +75,18 @@
     <ClInclude Include="Enums\PlayerType.h">
       <Filter>Header Files\API</Filter>
     </ClInclude>
+    <ClInclude Include="API\Interfaces\IGame.h">
+      <Filter>Header Files\API\Interfaces</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\Game.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="API\Interfaces\IGameListener.h">
+      <Filter>Header Files\API\Interfaces</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\GameEvent.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Models\Card.cpp">
@@ -93,6 +108,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="pokerDb.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\Game.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

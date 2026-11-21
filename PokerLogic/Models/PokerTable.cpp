@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <stdexcept>
+#include <utility>
 
 PokerTable::PokerTable(const std::string& playerName, BotDifficulty difficulty)
 	: m_players{
@@ -38,10 +39,18 @@ void PokerTable::startHand()
 		advanceStage();
 }
 
-void PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
+bool PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
 {
 	if (!isActionValid(playerIndex, action, amount))
-		return;
+		return false;
+
+	addEvent(
+		GameEventType::PlayerAction,
+		playerIndex,
+		amount,
+		m_currentStage,
+		action
+	);
 
 	Player& player = m_players[playerIndex];
 
@@ -57,14 +66,14 @@ void PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
 		int callAmount = m_currentBetRound - player.getCurrentBetRound();
 		int paidAmount = std::min(callAmount, player.getChips());
 
-		addContribution(player, paidAmount);
+		addContribution(playerIndex, paidAmount);
 
 		updatePlayerAfterBettingAction(playerIndex);
 
 		break;
 	}
 	case PlayerAction::Bet:
-		addContribution(player, amount);
+		addContribution(playerIndex, amount);
 
 		m_currentBetRound = player.getCurrentBetRound();
 		m_lastFullRaiseAmount = amount;
@@ -80,7 +89,7 @@ void PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
 		int raiseAmount = callAmount + amount;
 
 		m_lastFullRaiseAmount = amount;
-		addContribution(player, raiseAmount);
+		addContribution(playerIndex, raiseAmount);
 
 		m_currentBetRound = player.getCurrentBetRound();
 
@@ -97,7 +106,7 @@ void PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
 		int newBet = player.getCurrentBetRound() + amountToPay;
 		int raiseIncrement = newBet - previousBet;
 
-		addContribution(player, amountToPay);
+		addContribution(playerIndex, amountToPay);
 
 		player.setStatus(PlayerStatus::AllIn);
 
@@ -124,16 +133,55 @@ void PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
 	if (getPlayersInHandCount() == 1)
 	{
 		endHand();
-		return;
+		return true;
 	}
 
 	if (isBettingRoundComplete())
 	{
 		advanceStage();
-		return;
+		return true;
 	}
 
 	advanceToNextPlayer();
+	return true;
+}
+
+int PokerTable::getCurrentPlayerIndex() const
+{
+	return m_currentPlayerIndex;
+}
+
+const std::array<Player, 5>& PokerTable::getPlayers() const
+{
+	return m_players;
+}
+
+const std::vector<Card>& PokerTable::getCommunityCards() const
+{
+	return m_communityCards;
+}
+
+GameStage PokerTable::getCurrentStage() const
+{
+	return m_currentStage;
+}
+
+int PokerTable::getPot() const
+{
+	return m_pot;
+}
+
+int PokerTable::getCurrentBet() const
+{
+	return m_currentBetRound;
+}
+
+std::vector<GameEvent> PokerTable::takeEvents()
+{
+	std::vector<GameEvent> events = std::move(m_events);
+	m_events.clear();
+
+	return events;
 }
 
 void PokerTable::initializeDeck()
@@ -181,8 +229,25 @@ void PokerTable::dealCommunityCards(GameStage stage)
 {
 	int cardsToDeal = getCommunityCardsCount(stage);
 
+	if (cardsToDeal == 0)
+		return;
+
 	for (int cards = 0; cards < cardsToDeal; cards++)
 		m_communityCards.push_back(m_deck.drawCard());
+
+	std::vector<Card> dealtCards(
+		m_communityCards.end() - cardsToDeal,
+		m_communityCards.end()
+	);
+
+	addEvent(
+		GameEventType::CommunityCardsDealt,
+		-1,
+		0,
+		stage,
+		PlayerAction::Fold,
+		dealtCards
+	);
 }
 
 bool PokerTable::shouldAdvanceStageAutomatically() const
@@ -207,12 +272,26 @@ void PokerTable::updatePlayerAfterBettingAction(int playerIndex)
 	m_raiseReopenThreshold[playerIndex] = m_lastFullRaiseAmount;
 }
 
-void PokerTable::addContribution(Player& player, int amount)
+void PokerTable::addContribution(int playerIndex, int amount)
 {
+	Player& player = m_players[playerIndex];
+
 	player.deductChips(amount);
 	m_pot += amount;
 	player.m_currentBetRound += amount;
 	player.m_totalContributionHand += amount;
+
+	addEvent(
+		GameEventType::PlayerChipsUpdated,
+		playerIndex,
+		player.getChips()
+	);
+
+	addEvent(
+		GameEventType::PotUpdated,
+		-1,
+		m_pot
+	);
 }
 
 void PokerTable::resetOtherPlayersActions(int playerIndex)
@@ -323,14 +402,28 @@ std::vector<Pot> PokerTable::buildPots(
 		{
 			bool refunded = false;
 
-			for (Player& player : m_players)
+			for (int i = 0; i < static_cast<int>(m_players.size()); i++)
 			{
+				Player& player = m_players[i];
+
 				if (player.getTotalContributionHand() >= level)
 				{
 					player.addChips(contributionAmount);
 					player.m_totalContributionHand -= contributionAmount;
 					m_pot -= contributionAmount;
 					totalRefunded += contributionAmount;
+
+					addEvent(
+						GameEventType::PlayerChipsUpdated,
+						i,
+						player.getChips()
+					);
+
+					addEvent(
+						GameEventType::PotUpdated,
+						-1,
+						m_pot
+					);
 
 					refunded = true;
 					break;
@@ -414,6 +507,12 @@ void PokerTable::distributeRemainder(
 			m_players[currentIndex].addChips(1);
 			totalDistributed++;
 			remainder--;
+
+			addEvent(
+				GameEventType::PlayerChipsUpdated,
+				currentIndex,
+				m_players[currentIndex].getChips()
+			);
 		}
 	}
 }
@@ -429,6 +528,12 @@ void PokerTable::distributeSinglePot(const Pot& pot, int& totalDistributed)
 	{
 		m_players[winnerIndex].addChips(share);
 		totalDistributed += share;
+
+		addEvent(
+			GameEventType::PlayerChipsUpdated,
+			winnerIndex,
+			m_players[winnerIndex].getChips()
+		);
 	}
 
 	distributeRemainder(winners, remainder, totalDistributed);
@@ -560,8 +665,16 @@ void PokerTable::advanceStage()
 		break;
 	}
 
+	addEvent(
+		GameEventType::StageChanged,
+		-1,
+		0,
+		m_currentStage
+	);
+
 	if (m_currentStage == GameStage::Showdown)
 	{
+		addEvent(GameEventType::Showdown); 
 		endHand();
 		return;
 	}
@@ -587,6 +700,19 @@ void PokerTable::awardPotToLastPlayer()
 		{
 			m_players[i].addChips(m_pot);
 			m_pot = 0;
+
+			addEvent(
+				GameEventType::PlayerChipsUpdated,
+				i,
+				m_players[i].getChips()
+			);
+
+			addEvent(
+				GameEventType::PotUpdated,
+				-1,
+				m_pot
+			);
+
 			break;
 		}
 	}
@@ -600,6 +726,8 @@ void PokerTable::endHand()
 		distributePot();
 	
 	moveDealerButton();
+
+	addEvent(GameEventType::HandEnded);
 }
 
 void PokerTable::resetPlayersForNewHand()
@@ -649,6 +777,12 @@ void PokerTable::distributePot()
 		throw std::logic_error("Chip conservation error");
 
 	m_pot = 0;
+
+	addEvent(
+		GameEventType::PotUpdated,
+		-1,
+		m_pot
+	);
 }
 
 void PokerTable::moveDealerButton()
@@ -666,7 +800,7 @@ void PokerTable::postBlind(int playerIndex, int blindAmount)
 
 	int amount = std::min(blindAmount, player.m_chips);
 
-	addContribution(player, amount);
+	addContribution(playerIndex, amount);
 
 	if (player.m_chips == 0)
 	{
@@ -719,6 +853,12 @@ void PokerTable::setFirstPlayerToAct()
 	if (m_currentStage == GameStage::Showdown)
 	{
 		m_currentPlayerIndex = -1;
+
+		addEvent(
+			GameEventType::CurrentPlayerChanged,
+			m_currentPlayerIndex
+		);
+
 		return;
 	}
 
@@ -727,6 +867,12 @@ void PokerTable::setFirstPlayerToAct()
 	if (getPlayersWhoCanActCount() == 0)
 	{
 		m_currentPlayerIndex = -1;
+
+		addEvent(
+			GameEventType::CurrentPlayerChanged,
+			m_currentPlayerIndex
+		);
+
 		return;
 	}
 
@@ -748,12 +894,22 @@ void PokerTable::setFirstPlayerToAct()
 		m_currentPlayerIndex = getNextPlayerWhoCanAct(
 			(m_dealerIndex + 1) % numberOfPlayers);
 	}
+
+	addEvent(
+		GameEventType::CurrentPlayerChanged,
+		m_currentPlayerIndex
+	);
 }
 
 void PokerTable::advanceToNextPlayer()
 {
 	int nextPlayerIndex = (m_currentPlayerIndex + 1) % m_players.size();
 	m_currentPlayerIndex = getNextPlayerWhoCanAct(nextPlayerIndex);
+
+	addEvent(
+		GameEventType::CurrentPlayerChanged,
+		m_currentPlayerIndex
+	);
 }
 
 int PokerTable::getNextActivePlayer(int playerIndex) const
@@ -824,4 +980,22 @@ int PokerTable::getPlayersWithChipsCount() const
 	}
 
 	return count;
+}
+
+void PokerTable::addEvent(
+	GameEventType type, 
+	int playerIndex, 
+	int amount, 
+	GameStage stage, 
+	PlayerAction action, 
+	const std::vector<Card>& cards)
+{
+	m_events.push_back({
+		type,
+		playerIndex,
+		amount,
+		stage,
+		action,
+		cards
+		});
 }

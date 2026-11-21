@@ -7,6 +7,7 @@
 #include "../Enums/BotDifficulty.h"
 #include "../Enums/GameStage.h"
 #include "../Enums/PlayerAction.h"
+#include "../Game/GameEvent.h"
 #include "Player.h"
 #include "Pot.h"
 #include "Deck.h"
@@ -17,8 +18,17 @@ public:
 	PokerTable(const std::string& playerName, BotDifficulty difficulty);
 
 	void startHand();
-	void processAction(int playerIndex, PlayerAction action, int amount);
+	
+	bool processAction(int playerIndex, PlayerAction action, int amount);
 
+	int getCurrentPlayerIndex() const;
+	const std::array<Player, 5>& getPlayers() const;
+	const std::vector<Card>& getCommunityCards() const;
+	GameStage getCurrentStage() const;
+	int getPot() const;
+	int getCurrentBet() const;
+
+	std::vector<GameEvent> takeEvents();
 private:
 	void initializeDeck();
 
@@ -30,7 +40,7 @@ private:
 	bool shouldAdvanceStageAutomatically() const;
 
 	void updatePlayerAfterBettingAction(int playerIndex);
-	void addContribution(Player& player, int amount);
+	void addContribution(int playerIndex, int amount);
 	void resetOtherPlayersActions(int playerIndex);
 	void resetBettingRoundState();
 
@@ -73,6 +83,17 @@ private:
 	int getPlayersInHandCount() const;
 	int getPlayersWhoCanActCount() const;
 	int getPlayersWithChipsCount() const;
+
+	void addEvent(
+		GameEventType type,
+		int playerIndex = -1,
+		int amount = 0,
+		GameStage stage = GameStage::PreFlop,
+		PlayerAction action = PlayerAction::Fold,
+		const std::vector<Card>& cards = {}
+	);
+
+	std::vector<GameEvent> m_events;
 
 	std::array<Player, 5> m_players;
 	std::array<bool, 5> m_hasActed;
