@@ -40,7 +40,7 @@ private:
 	bool shouldAdvanceStageAutomatically() const;
 
 	void updatePlayerAfterBettingAction(int playerIndex);
-	void addContribution(Player& player, int amount);
+	void addContribution(int playerIndex, int amount);
 	void resetOtherPlayersActions(int playerIndex);
 	void resetBettingRoundState();
 

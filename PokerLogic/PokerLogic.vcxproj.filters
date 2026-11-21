@@ -81,6 +81,12 @@
     <ClInclude Include="Game\Game.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="API\Interfaces\IGameListener.h">
+      <Filter>Header Files\API\Interfaces</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\GameEvent.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Models\Card.cpp">

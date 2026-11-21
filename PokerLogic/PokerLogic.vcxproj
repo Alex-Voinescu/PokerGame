@@ -152,6 +152,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="API\Interfaces\IGame.h" />
+    <ClInclude Include="API\Interfaces\IGameListener.h" />
     <ClInclude Include="Enums\BotDifficulty.h" />
     <ClInclude Include="Enums\CardRank.h" />
     <ClInclude Include="Enums\CardSuit.h" />
@@ -164,6 +165,7 @@
     <ClInclude Include="Evaluation\HandRank.h" />
     <ClInclude Include="Evaluation\HandResult.h" />
     <ClInclude Include="Game\Game.h" />
+    <ClInclude Include="Game\GameEvent.h" />
     <ClInclude Include="Models\Card.h" />
     <ClInclude Include="Models\Deck.h" />
     <ClInclude Include="Models\Player.h" />

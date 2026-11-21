@@ -3,10 +3,15 @@
 #include "../API/Interfaces/IGame.h"
 #include "../Models/PokerTable.h"
 
+#include <vector>
+
 class Game : public IGame
 {
 public:
 	Game(const std::string& playerName, BotDifficulty difficulty);
+
+	void addListener(IGameListener* listener) override;
+	void removeListener(IGameListener* listener) override;
 
 	void startHand() override;
 
@@ -19,6 +24,9 @@ public:
 	int getCurrentPlayerIndex() const override;
 	int getCurrentBet() const override;
 private:
+	void dispatchEvents();
+
 	PokerTable m_pokerTable;
+	std::vector<IGameListener*> m_listeners;
 };
 

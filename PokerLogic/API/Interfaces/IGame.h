@@ -9,6 +9,7 @@
 #include "../../Enums/PlayerStatus.h"
 #include "../../Enums/PlayerType.h"
 #include "../../Models/Card.h"
+#include "IGameListener.h"
 
 struct PlayerInfo
 {
@@ -23,13 +24,13 @@ class IGame
 public:
 	virtual ~IGame() = default;
 
-	//Game lifecycle
+	virtual void addListener(IGameListener* listener) = 0;
+	virtual void removeListener(IGameListener* listener) = 0;
+
 	virtual void startHand() = 0;
 
-	//Player actions
 	virtual void performAction(PlayerAction action, int amount = 0) = 0;
 
-	//Game information
 	virtual std::vector<PlayerInfo> getPlayers() const = 0;
 	virtual std::vector<Card> getCommunityCards() const = 0;
 	virtual GameStage getCurrentStage() const = 0;
