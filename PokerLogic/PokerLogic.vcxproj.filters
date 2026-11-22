@@ -25,6 +25,15 @@
     <Filter Include="Source Files\Factories">
       <UniqueIdentifier>{bbfbf962-912f-4fa7-9912-27d109b6482a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Strategies">
+      <UniqueIdentifier>{787cd899-9c33-4121-b22f-8f5c442bc2d6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Strategies">
+      <UniqueIdentifier>{4cfc8076-e4b5-4dde-a6c1-f39b526a0b3b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Enums">
+      <UniqueIdentifier>{989b5179-a630-4a88-a4a7-72d098f2ce1e}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Models\Deck.h">
@@ -99,6 +108,18 @@
     <ClInclude Include="Factories\PokerGameCreator.h">
       <Filter>Header Files\Factories</Filter>
     </ClInclude>
+    <ClInclude Include="Strategies\IBotStrategy.h">
+      <Filter>Header Files\Strategies</Filter>
+    </ClInclude>
+    <ClInclude Include="Strategies\EasyStrategy.h">
+      <Filter>Header Files\Strategies</Filter>
+    </ClInclude>
+    <ClInclude Include="Enums\StartingHandStrength.h">
+      <Filter>Header Files\Enums</Filter>
+    </ClInclude>
+    <ClInclude Include="Factories\BotStrategyFactory.h">
+      <Filter>Header Files\Factories</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Models\Card.cpp">
@@ -126,6 +147,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Factories\PokerGameCreator.cpp">
+      <Filter>Source Files\Factories</Filter>
+    </ClCompile>
+    <ClCompile Include="Strategies\EasyStrategy.cpp">
+      <Filter>Source Files\Strategies</Filter>
+    </ClCompile>
+    <ClCompile Include="Factories\BotStrategyFactory.cpp">
       <Filter>Source Files\Factories</Filter>
     </ClCompile>
   </ItemGroup>

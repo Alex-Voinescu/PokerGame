@@ -1,5 +1,7 @@
 #include "PokerTable.h"
+
 #include "../Evaluation/HandEvaluator.h"
+#include "../Factories/BotStrategyFactory.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -15,7 +17,9 @@ PokerTable::PokerTable(const std::string& playerName, BotDifficulty difficulty)
 	},
 	m_hasActed{}, m_lastBetLevelWhenActed{},
 	m_raiseReopenThreshold{},
-	m_difficulty(difficulty), m_currentStage(GameStage::PreFlop),
+	m_difficulty(difficulty),
+	m_botStrategy(BotStrategyFactory::createStrategy(difficulty)),
+	m_currentStage(GameStage::PreFlop),
 	m_pot(0), m_currentBetRound(0), m_lastFullRaiseAmount(BIG_BLIND),
 	m_dealerIndex(0), m_currentPlayerIndex(0),
 	m_smallBlindPlayerIndex(0), m_bigBlindPlayerIndex(0)
@@ -37,9 +41,59 @@ void PokerTable::startHand()
 
 	if (shouldAdvanceStageAutomatically())
 		advanceStage();
+
+	playBotTurns();
 }
 
 bool PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
+{
+	if (!processActionInternal(playerIndex, action, amount))
+		return false;
+
+	playBotTurns();
+
+	return true;
+}
+
+int PokerTable::getCurrentPlayerIndex() const
+{
+	return m_currentPlayerIndex;
+}
+
+const std::array<Player, 5>& PokerTable::getPlayers() const
+{
+	return m_players;
+}
+
+const std::vector<Card>& PokerTable::getCommunityCards() const
+{
+	return m_communityCards;
+}
+
+GameStage PokerTable::getCurrentStage() const
+{
+	return m_currentStage;
+}
+
+int PokerTable::getPot() const
+{
+	return m_pot;
+}
+
+int PokerTable::getCurrentBet() const
+{
+	return m_currentBetRound;
+}
+
+std::vector<GameEvent> PokerTable::takeEvents()
+{
+	std::vector<GameEvent> events = std::move(m_events);
+	m_events.clear();
+
+	return events;
+}
+
+bool PokerTable::processActionInternal(int playerIndex, PlayerAction action, int amount)
 {
 	if (!isActionValid(playerIndex, action, amount))
 		return false;
@@ -144,44 +198,6 @@ bool PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
 
 	advanceToNextPlayer();
 	return true;
-}
-
-int PokerTable::getCurrentPlayerIndex() const
-{
-	return m_currentPlayerIndex;
-}
-
-const std::array<Player, 5>& PokerTable::getPlayers() const
-{
-	return m_players;
-}
-
-const std::vector<Card>& PokerTable::getCommunityCards() const
-{
-	return m_communityCards;
-}
-
-GameStage PokerTable::getCurrentStage() const
-{
-	return m_currentStage;
-}
-
-int PokerTable::getPot() const
-{
-	return m_pot;
-}
-
-int PokerTable::getCurrentBet() const
-{
-	return m_currentBetRound;
-}
-
-std::vector<GameEvent> PokerTable::takeEvents()
-{
-	std::vector<GameEvent> events = std::move(m_events);
-	m_events.clear();
-
-	return events;
 }
 
 void PokerTable::initializeDeck()
@@ -910,6 +926,54 @@ void PokerTable::advanceToNextPlayer()
 		GameEventType::CurrentPlayerChanged,
 		m_currentPlayerIndex
 	);
+}
+
+void PokerTable::playBotTurns()
+{
+	while (m_currentPlayerIndex >= 0 &&
+		m_currentPlayerIndex < static_cast<int>(m_players.size()) && 
+		m_currentStage != GameStage::Showdown)
+	{
+		Player& player = m_players[m_currentPlayerIndex];
+
+		if (player.getStatus() != PlayerStatus::Active)
+			break;
+
+		if (player.getPlayerType() != PlayerType::Bot)
+			break;
+
+		if (!m_botStrategy)
+			break;
+
+		const auto& privateCards = player.getPrivateCards();
+
+		if (!privateCards.has_value())
+			break;
+
+		int callAmount = m_currentBetRound -
+			player.getCurrentBetRound();
+
+		auto [action, amount] = m_botStrategy->decideAction(
+			*privateCards,
+			m_communityCards,
+			m_currentStage,
+			callAmount,
+			player.getChips()
+		);
+
+		if (!processActionInternal(m_currentPlayerIndex, action, amount))
+		{
+			PlayerAction fallbackAction = PlayerAction::Check;
+
+			if (callAmount > 0 && player.getChips() <= callAmount)
+				fallbackAction = PlayerAction::AllIn;
+			else if (callAmount > 0)
+				fallbackAction = PlayerAction::Call;
+
+			if (!processActionInternal(m_currentPlayerIndex, fallbackAction, 0))
+				break;
+		}
+	}
 }
 
 int PokerTable::getNextActivePlayer(int playerIndex) const
