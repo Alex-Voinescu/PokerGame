@@ -9,19 +9,18 @@
 #include <QPixmap>
 #include <QFont>
 
+#include <utility>
+
 PokerTableWidget::PokerTableWidget(
-    const QString& playerName,
+    std::unique_ptr<IGame> game,
     int avatarIndex,
-    int difficulty,
     QWidget* parent
 )
     : QWidget(parent),
-    playerName(playerName),
+    m_game(std::move(game)),
     avatarIndex(avatarIndex),
-    difficulty(difficulty),
     statusText("Your turn"),
     homeButton(nullptr),
-
     foldButton(nullptr),
     callButton(nullptr),
     raiseButton(nullptr)
@@ -63,6 +62,12 @@ PokerTableWidget::PokerTableWidget(
     )");
 
     setupButtons();
+}
+
+PokerTableWidget::~PokerTableWidget()
+{
+    if (m_game)
+        m_game->removeListener(this);
 }
 
 void PokerTableWidget::setupButtons()
@@ -127,6 +132,35 @@ void PokerTableWidget::resizeEvent(QResizeEvent* event)
         startX + 370, buttonY, 140, 45
     );
 }
+
+void PokerTableWidget::onPlayerAction(
+    int playerIndex, 
+    PlayerAction action, 
+    int amount)
+{
+
+}
+
+void PokerTableWidget::onStageChanged(GameStage stage)
+{}
+
+void PokerTableWidget::onCommunityCardsDealt(const std::vector<Card>&cards)
+{}
+
+void PokerTableWidget::onPotUpdated(int pot)
+{}
+
+void PokerTableWidget::onCurrentPlayerChanged(int playerIndex)
+{}
+
+void PokerTableWidget::onHandEnded()
+{}
+
+void PokerTableWidget::onPlayerChipsUpdated(int playerIndex, int chips)
+{}
+
+void PokerTableWidget::onShowdown()
+{}
 
 
 void PokerTableWidget::paintEvent(QPaintEvent* event)
@@ -357,14 +391,14 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 
     drawChips(455, 450);
 
-    // Human player
-    drawPlayer(
-        avatarIndex,
-        playerName,
-        "1,000 chips",
-        500, 520,
-        true, true
-    );
+    //// Human player
+    //drawPlayer(
+    //    avatarIndex,
+    //    playerName,
+    //    "1,000 chips",
+    //    500, 520,
+    //    true, true
+    //);
 
     // Human cards - face up for visual preview
     drawCard(430, 615, "A", "♥", true);
@@ -387,16 +421,16 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
     );
 
 
-    // Difficulty indicator
-    const QString difficultyName =
-        difficulty == 0 ? "Easy" :
-        difficulty == 1 ? "Medium" : "Hard";
+    //// Difficulty indicator
+    //const QString difficultyName =
+    //    difficulty == 0 ? "Easy" :
+    //    difficulty == 1 ? "Medium" : "Hard";
 
     painter.setPen(QColor("#f5e6b3"));
     painter.setFont(QFont("Georgia", 10));
-    painter.drawText(
-        QRect(20, 735, 200, 18),
-        Qt::AlignLeft | Qt::AlignVCenter,
-        "Difficulty: " + difficultyName
-    );
+    //painter.drawText(
+    //    QRect(20, 735, 200, 18),
+    //    Qt::AlignLeft | Qt::AlignVCenter,
+    //    "Difficulty: " + difficultyName
+    //);
 }
