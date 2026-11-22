@@ -62,6 +62,13 @@ PokerTableWidget::PokerTableWidget(
     )");
 
     setupButtons();
+
+    if (m_game)
+    {
+        m_game->addListener(this);
+        refreshGameState();
+        m_game->startHand();
+    }
 }
 
 PokerTableWidget::~PokerTableWidget()
