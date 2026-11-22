@@ -163,30 +163,86 @@ void PokerTableWidget::onPlayerAction(
     PlayerAction action, 
     int amount)
 {
+    if (playerIndex < 0 || playerIndex >= static_cast<int>(m_players.size()))
+        return;
 
+    const QString playerName = 
+        QString::fromStdString(m_players[playerIndex].name);
+
+    switch (action)
+    {
+    case PlayerAction::Fold:
+        statusText = playerName + " folded.";
+        break;
+        
+    case PlayerAction::Check:
+        statusText = playerName + " checked.";
+        break;
+
+    case PlayerAction::Call:
+        statusText = playerName + " called " + QString::number(amount) + ".";
+        break;
+
+    case PlayerAction::Bet:
+        statusText = playerName + " bet " + QString::number(amount) + ".";
+        break;
+
+    case PlayerAction::Raise:
+        statusText = playerName + " raised to " + QString::number(amount) + ".";
+        break;
+
+    case PlayerAction::AllIn:
+        statusText = playerName + " went all-in.";
+        break;
+    }
+
+    update();
 }
 
 void PokerTableWidget::onStageChanged(GameStage stage)
-{}
+{
+    m_currentStage = stage;
+    update();
+}
 
 void PokerTableWidget::onCommunityCardsDealt(const std::vector<Card>&cards)
-{}
+{
+    m_communityCards = cards;
+    update();
+}
 
 void PokerTableWidget::onPotUpdated(int pot)
-{}
+{
+    m_pot = pot;
+    update();
+}
 
 void PokerTableWidget::onCurrentPlayerChanged(int playerIndex)
-{}
+{
+    m_currentPlayerIndex = playerIndex;
+    update();
+}
 
 void PokerTableWidget::onHandEnded()
-{}
+{
+    statusText = "Hand ended.";
+    refreshGameState();
+}
 
 void PokerTableWidget::onPlayerChipsUpdated(int playerIndex, int chips)
-{}
+{
+    if (playerIndex < 0 || playerIndex >= static_cast<int>(m_players.size()))
+        return;
+
+    m_players[playerIndex].chips = chips;
+    update();
+}
 
 void PokerTableWidget::onShowdown()
-{}
-
+{
+    statusText = "Showdown!";
+    refreshGameState();
+}
 
 void PokerTableWidget::paintEvent(QPaintEvent* event)
 {
