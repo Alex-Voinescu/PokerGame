@@ -551,14 +551,20 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 
 	drawChips(455, 450);
 
-	//// Human player
-	//drawPlayer(
-	//    avatarIndex,
-	//    playerName,
-	//    "1,000 chips",
-	//    500, 520,
-	//    true, true
-	//);
+	// Human player
+	if (!m_players.empty())
+	{
+		const PlayerInfo& humanPlayer = m_players[0];
+
+		drawPlayer(
+			avatarIndex,
+			QString::fromStdString(humanPlayer.name),
+			QString("%1 chips").arg(humanPlayer.chips),
+			500, 520,
+			true,
+			m_currentPlayerIndex == 0
+		);
+	}
 
 	// Human cards - face up for visual preview
 	const int humanCardsStartX = 430;
