@@ -105,6 +105,24 @@ void PokerTableWidget::setupButtons()
         });
 }
 
+void PokerTableWidget::refreshGameState()
+{
+    if (!m_game)
+        return;
+
+    m_players = m_game->getPlayers();
+    m_communityCards = m_game->getCommunityCards();
+    m_humanCards = m_game->getHumanPlayerCards();
+
+    m_pot = m_game->getPot();
+    m_currentPlayerIndex = m_game->getCurrentPlayerIndex();
+    m_currentBet = m_game->getCurrentBet();
+
+    m_currentStage = m_game->getCurrentStage();
+
+    update();
+}
+
 
 void PokerTableWidget::resizeEvent(QResizeEvent* event)
 {
