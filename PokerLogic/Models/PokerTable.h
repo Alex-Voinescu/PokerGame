@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <memory>
 #include <vector>
 #include <string>
 
@@ -8,6 +9,7 @@
 #include "../Enums/GameStage.h"
 #include "../Enums/PlayerAction.h"
 #include "../Game/GameEvent.h"
+#include "../Strategies/IBotStrategy.h"
 #include "Player.h"
 #include "Pot.h"
 #include "Deck.h"
@@ -30,6 +32,8 @@ public:
 
 	std::vector<GameEvent> takeEvents();
 private:
+	bool processActionInternal(int playerIndex, PlayerAction action, int amount);
+	
 	void initializeDeck();
 
 	void dealPrivateCards();
@@ -77,6 +81,7 @@ private:
 	void postBlinds();
 	void setFirstPlayerToAct();
 	void advanceToNextPlayer();
+	void playBotTurns();
 
 	int getNextActivePlayer(int playerIndex) const;
 	int getNextPlayerWhoCanAct(int playerIndex) const;
@@ -104,6 +109,8 @@ private:
 	std::vector<Card> m_communityCards;
 
 	BotDifficulty m_difficulty;
+	std::unique_ptr<IBotStrategy> m_botStrategy;
+
 	GameStage m_currentStage;
 
 	int m_pot;

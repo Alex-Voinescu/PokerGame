@@ -5,9 +5,7 @@
 #include <stdexcept>
 #include <utility>
 
-using HandEvaluatorConstants::TOTAL_CARDS;
 using HandEvaluatorConstants::CARDS_PER_HAND;
-using HandEvaluatorConstants::TOTAL_COMBINATIONS;
 
 HandResult HandEvaluator::evaluateHand(
 	const std::array<Card, 2>& privateCards,
@@ -35,13 +33,39 @@ HandResult HandEvaluator::evaluateHand(
 	return bestHand;
 }
 
+HandResult HandEvaluator::evaluateCurrentHand(
+	const std::array<Card, 2>& privateCards,
+	const std::vector<Card>& communityCards
+)
+{
+	if (communityCards.size() < 3 || communityCards.size() > 5)
+		throw std::invalid_argument(
+			"HandEvaluator requires 3, 4 or 5 community cards."
+		);
+
+	std::vector<std::array<Card, CARDS_PER_HAND>> allCombinations =
+		generateCombinations(privateCards, communityCards);
+
+	HandResult bestHand = evaluateFiveCards(allCombinations[0]);
+
+	for (std::size_t i = 1; i < allCombinations.size(); i++)
+	{
+		HandResult currentHand = evaluateFiveCards(allCombinations[i]);
+
+		if (compareHands(currentHand, bestHand) == HandComparison::FirstWins)
+			bestHand = currentHand;
+	}
+
+	return bestHand;
+}
+
 std::vector<std::array<Card, CARDS_PER_HAND>> HandEvaluator::generateCombinations(
 	const std::array<Card, 2>& privateCards,
 	const std::vector<Card>& communityCards
 )
 {
 	std::vector<Card> allCards;
-	allCards.reserve(TOTAL_CARDS);
+	allCards.reserve(privateCards.size() + communityCards.size());
 
 	allCards.push_back(privateCards[0]);
 	allCards.push_back(privateCards[1]);
@@ -50,13 +74,12 @@ std::vector<std::array<Card, CARDS_PER_HAND>> HandEvaluator::generateCombination
 		allCards.push_back(card);
 
 	std::vector<std::array<Card, CARDS_PER_HAND>> combinations;
-	combinations.reserve(TOTAL_COMBINATIONS);
 
-	for (int firstIndex = 0; firstIndex < TOTAL_CARDS - 4; firstIndex++)
-		for (int secondIndex = firstIndex + 1; secondIndex < TOTAL_CARDS - 3; secondIndex++)
-			for (int thirdIndex = secondIndex + 1; thirdIndex < TOTAL_CARDS - 2; thirdIndex++)
-				for (int fourthIndex = thirdIndex + 1; fourthIndex < TOTAL_CARDS - 1; fourthIndex++)
-					for (int fifthIndex = fourthIndex + 1; fifthIndex < TOTAL_CARDS; fifthIndex++)
+	for (std::size_t firstIndex = 0; firstIndex < allCards.size() - 4; firstIndex++)
+		for (std::size_t secondIndex = firstIndex + 1; secondIndex < allCards.size() - 3; secondIndex++)
+			for (std::size_t thirdIndex = secondIndex + 1; thirdIndex < allCards.size() - 2; thirdIndex++)
+				for (std::size_t fourthIndex = thirdIndex + 1; fourthIndex < allCards.size() - 1; fourthIndex++)
+					for (std::size_t fifthIndex = fourthIndex + 1; fifthIndex < allCards.size(); fifthIndex++)
 					{
 						std::array<Card, CARDS_PER_HAND> combination{
 							allCards[firstIndex],
@@ -116,7 +139,7 @@ std::unordered_map<CardRank, int> HandEvaluator::countRanks(
 }
 
 std::optional<CardRank> HandEvaluator::findRankWithCount(
-	const std::unordered_map<CardRank, int>& rankCounts, 
+	const std::unordered_map<CardRank, int>& rankCounts,
 	int targetCount)
 {
 	for (const auto& [rank, count] : rankCounts)
@@ -129,8 +152,8 @@ std::optional<CardRank> HandEvaluator::findRankWithCount(
 }
 
 void HandEvaluator::appendRemainingRanks(
-	std::vector<CardRank>& tieBreakers, 
-	const std::array<Card, HandEvaluatorConstants::CARDS_PER_HAND>& sortedCards, 
+	std::vector<CardRank>& tieBreakers,
+	const std::array<Card, HandEvaluatorConstants::CARDS_PER_HAND>& sortedCards,
 	CardRank excludedRank)
 {
 	for (const Card& card : sortedCards)
@@ -153,7 +176,7 @@ CardRank HandEvaluator::getStraightHighCard(
 }
 
 void HandEvaluator::appendAllRanks(
-	std::vector<CardRank>& tieBreakers, 
+	std::vector<CardRank>& tieBreakers,
 	const std::array<Card, HandEvaluatorConstants::CARDS_PER_HAND>& sortedCards)
 {
 	for (const Card& card : sortedCards)

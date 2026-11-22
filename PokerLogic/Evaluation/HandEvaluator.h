@@ -12,9 +12,7 @@
 
 namespace HandEvaluatorConstants
 {
-	inline constexpr int TOTAL_CARDS = 7;
 	inline constexpr int CARDS_PER_HAND = 5;
-	inline constexpr int TOTAL_COMBINATIONS = 21;
 }
 
 class HandEvaluator
@@ -22,6 +20,10 @@ class HandEvaluator
 public:
 
 	static HandResult evaluateHand(
+		const std::array<Card, 2>& privateCards,
+		const std::vector<Card>& communityCards);
+
+	static HandResult evaluateCurrentHand(
 		const std::array<Card, 2>& privateCards,
 		const std::vector<Card>& communityCards);
 
