@@ -65,6 +65,18 @@ std::vector<Card> Game::getCommunityCards() const
 	return m_pokerTable.getCommunityCards();
 }
 
+std::optional<std::array<Card, 2>> Game::getHumanPlayerCards() const
+{
+	const auto& players = m_pokerTable.getPlayers();
+	for (const Player& player : players)
+	{
+		if (player.getPlayerType() == PlayerType::Human)
+			return player.getPrivateCards();
+	}
+
+	return std::nullopt;
+}
+
 GameStage Game::getCurrentStage() const
 {
 	return m_pokerTable.getCurrentStage();

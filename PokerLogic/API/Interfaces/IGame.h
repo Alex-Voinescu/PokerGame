@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -28,11 +30,12 @@ public:
 	virtual void removeListener(IGameListener* listener) = 0;
 
 	virtual void startHand() = 0;
-
 	virtual void performAction(PlayerAction action, int amount = 0) = 0;
 
 	virtual std::vector<PlayerInfo> getPlayers() const = 0;
 	virtual std::vector<Card> getCommunityCards() const = 0;
+	virtual std::optional<std::array<Card, 2>> getHumanPlayerCards() const = 0;
+
 	virtual GameStage getCurrentStage() const = 0;
 	virtual int getPot() const = 0;
 	virtual int getCurrentPlayerIndex() const = 0;
