@@ -66,8 +66,10 @@ PokerTableWidget::PokerTableWidget(
     if (m_game)
     {
         m_game->addListener(this);
+
         refreshGameState();
         m_game->startHand();
+        refreshGameState();
     }
 }
 
@@ -207,7 +209,12 @@ void PokerTableWidget::onStageChanged(GameStage stage)
 
 void PokerTableWidget::onCommunityCardsDealt(const std::vector<Card>&cards)
 {
-    m_communityCards = cards;
+    m_communityCards.insert(
+        m_communityCards.end(),
+        cards.begin(),
+        cards.end()
+    );
+
     update();
 }
 
