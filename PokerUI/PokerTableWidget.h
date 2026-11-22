@@ -69,4 +69,7 @@ private:
 
     void setupButtons();
     void refreshGameState();
+
+    QString getRankSymbol(CardRank rank) const;
+    QString getSuitSymbol(CardSuit suit) const;
 };
