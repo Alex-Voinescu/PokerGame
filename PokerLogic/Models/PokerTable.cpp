@@ -85,6 +85,13 @@ int PokerTable::getCurrentBet() const
 	return m_currentBetRound;
 }
 
+int PokerTable::getMinimumRaiseAmount() const
+{
+	return m_currentBetRound == 0 
+		? BIG_BLIND 
+		: m_lastFullRaiseAmount;
+}
+
 std::vector<GameEvent> PokerTable::takeEvents()
 {
 	std::vector<GameEvent> events = std::move(m_events);

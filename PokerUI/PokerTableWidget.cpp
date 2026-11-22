@@ -5,6 +5,8 @@
 #include <QPaintEvent>
 #include <QResizeEvent>
 #include <QPushButton>
+#include <QSlider>
+#include <QLabel>
 #include <QMessageBox>
 #include <QPixmap>
 #include <QFont>
@@ -23,7 +25,11 @@ PokerTableWidget::PokerTableWidget(
 	homeButton(nullptr),
 	foldButton(nullptr),
 	callButton(nullptr),
-	raiseButton(nullptr)
+	raiseButton(nullptr),
+	raiseSlider(nullptr),
+	raiseAmountLabel(nullptr),
+	confirmRaiseButton(nullptr),
+	cancelRaiseButton(nullptr)
 {
 	setMinimumSize(1000, 600);
 
@@ -87,6 +93,25 @@ void PokerTableWidget::setupButtons()
 	callButton = new QPushButton("CHECK / CALL", this);
 	raiseButton = new QPushButton("RAISE", this);
 
+	raiseSlider = new QSlider(Qt::Horizontal, this);
+	
+	raiseAmountLabel = new QLabel(this);
+	raiseAmountLabel->setAlignment(Qt::AlignCenter);
+	raiseAmountLabel->setStyleSheet(
+		"color: #f6d675;"
+		"font-family: Georgia;"
+		"font-size: 14px;"
+		"font-weight: bold;"
+	);
+	
+	confirmRaiseButton = new QPushButton("CONFIRM", this);
+	cancelRaiseButton = new QPushButton("CANCEL", this);
+
+	raiseSlider->hide();
+	raiseAmountLabel->hide();
+	confirmRaiseButton->hide();
+	cancelRaiseButton->hide();
+
 	foldButton->setObjectName("foldButton");
 	callButton->setObjectName("callButton");
 	raiseButton->setObjectName("raiseButton");
@@ -94,22 +119,111 @@ void PokerTableWidget::setupButtons()
 	connect(homeButton, &QPushButton::clicked,
 		this, &PokerTableWidget::homeRequested);
 
-
+	 
 	connect(foldButton, &QPushButton::clicked,
 		this, [this]() {
-			statusText = "You selected Fold (visual demo).";
-			update();
+			if (!m_game || m_currentPlayerIndex != 0)
+				return;
+
+			m_game->performAction(PlayerAction::Fold);
 		});
 
 	connect(callButton, &QPushButton::clicked,
 		this, [this]() {
-			statusText = "You selected Check / Call (visual demo).";
-			update();
+			if (!m_game || m_currentPlayerIndex != 0)
+				return;
+
+			const int humanBet = m_game->getHumanPlayerCurrentBetRound();
+
+			if (humanBet == m_currentBet)
+				m_game->performAction(PlayerAction::Check);
+			else
+				m_game->performAction(PlayerAction::Call);
 		});
 
 	connect(raiseButton, &QPushButton::clicked,
 		this, [this]() {
-			statusText = "You selected Raise (visual demo).";
+			if (!m_game || m_currentPlayerIndex != 0 || m_players.empty())
+				return;
+
+			const int humanBet = m_game->getHumanPlayerCurrentBetRound();
+			const int humanChips = m_players[0].chips;	
+			const int callAmount = m_currentBet - humanBet;
+
+			if (m_currentBet == 0)
+			{
+				m_pendingBetAction = PlayerAction::Bet;
+				m_raiseMinimum = m_game->getMinimumRaiseAmount();
+				m_raiseMaximum = humanChips;
+			}
+			else
+			{
+				m_pendingBetAction = PlayerAction::Raise;
+				m_raiseMinimum = m_game->getMinimumRaiseAmount();
+				m_raiseMaximum = humanChips - callAmount;
+			}
+
+			if (m_raiseMaximum < m_raiseMinimum)
+				return;
+
+			raiseSlider->setRange(m_raiseMinimum, m_raiseMaximum);
+			raiseSlider->setValue(m_raiseMinimum);
+
+			raiseAmountLabel->setText(
+				QString::number(m_raiseMinimum) + " chips"
+			);
+
+			foldButton->hide();
+			callButton->hide();
+			raiseButton->hide();
+
+			raiseSlider->show();
+			raiseAmountLabel->show();
+			confirmRaiseButton->show();
+			cancelRaiseButton->show();
+
+			statusText = "";
+			update();
+		});
+
+	connect(raiseSlider, &QSlider::valueChanged,
+		this, [this](int value) {
+			raiseAmountLabel->setText(
+				QString::number(value) + " chips"
+			);
+		});
+
+	connect(confirmRaiseButton, &QPushButton::clicked,
+		this, [this]() {
+			if (!m_game || m_currentPlayerIndex != 0)
+				return;
+
+			const int amount = raiseSlider->value();
+
+			m_game->performAction(m_pendingBetAction, amount);
+
+			raiseSlider->hide();
+			raiseAmountLabel->hide();
+			confirmRaiseButton->hide();
+			cancelRaiseButton->hide();
+
+			foldButton->show();
+			callButton->show();
+			raiseButton->show();
+		});
+
+	connect(cancelRaiseButton, &QPushButton::clicked,
+		this, [this]() {
+			raiseSlider->hide();
+			raiseAmountLabel->hide();
+			confirmRaiseButton->hide();
+			cancelRaiseButton->hide();
+
+			foldButton->show();
+			callButton->show();
+			raiseButton->show();
+
+			statusText = "Your turn";
 			update();
 		});
 }
@@ -192,6 +306,27 @@ void PokerTableWidget::resizeEvent(QResizeEvent* event)
 
 	raiseButton->setGeometry(
 		startX + 370, buttonY, 140, 45
+	);
+
+	const double scaleX = width() / 1000.0;
+	const double scaleY = height() / 760.0;
+
+	raiseAmountLabel->setGeometry(
+		580 * scaleX, 620 * scaleY, 
+		320 * scaleX, 25 * scaleY
+	);
+
+	raiseSlider->setGeometry(
+		580 * scaleX, 650 * scaleY, 
+		320 * scaleX, 30 * scaleY
+	);
+
+	confirmRaiseButton->setGeometry(
+		startX + 90, buttonY, 140, 45
+	);
+
+	cancelRaiseButton->setGeometry(
+		startX + 255, buttonY, 140, 45
 	);
 }
 

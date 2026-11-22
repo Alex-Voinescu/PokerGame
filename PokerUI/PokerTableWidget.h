@@ -11,6 +11,8 @@
 #include "../PokerLogic/API/Interfaces/IGame.h"
 #include "../PokerLogic/API/Interfaces/IGameListener.h"
 
+class QSlider;
+class QLabel;
 class QPushButton;
 class QPaintEvent;
 class QResizeEvent;
@@ -58,6 +60,10 @@ private:
     int m_currentPlayerIndex = -1;
     int m_currentBet = 0;
 
+    int m_raiseMinimum = 0;
+    int m_raiseMaximum = 0;
+    PlayerAction m_pendingBetAction = PlayerAction::Raise;
+
     GameStage m_currentStage = GameStage::PreFlop;
 
     QString statusText;
@@ -66,6 +72,11 @@ private:
     QPushButton* foldButton;
     QPushButton* callButton;
     QPushButton* raiseButton;
+
+    QSlider* raiseSlider;
+    QLabel* raiseAmountLabel;
+    QPushButton* confirmRaiseButton;
+    QPushButton* cancelRaiseButton;
 
     void setupButtons();
     void refreshGameState();

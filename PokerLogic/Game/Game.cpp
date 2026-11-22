@@ -77,6 +77,24 @@ std::optional<std::array<Card, 2>> Game::getHumanPlayerCards() const
 	return std::nullopt;
 }
 
+int Game::getHumanPlayerCurrentBetRound() const
+{
+	const auto& players = m_pokerTable.getPlayers();
+
+	for (const Player& player : players)
+	{
+		if (player.getPlayerType() == PlayerType::Human)
+			return player.getCurrentBetRound();
+	}
+
+	return 0;
+}
+
+int Game::getMinimumRaiseAmount() const
+{
+	return m_pokerTable.getMinimumRaiseAmount();
+}
+
 GameStage Game::getCurrentStage() const
 {
 	return m_pokerTable.getCurrentStage();

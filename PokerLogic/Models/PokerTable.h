@@ -29,6 +29,7 @@ public:
 	GameStage getCurrentStage() const;
 	int getPot() const;
 	int getCurrentBet() const;
+	int getMinimumRaiseAmount() const;
 
 	std::vector<GameEvent> takeEvents();
 private:
