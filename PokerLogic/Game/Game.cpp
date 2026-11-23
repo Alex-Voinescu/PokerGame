@@ -43,6 +43,12 @@ void Game::performAction(PlayerAction action, int amount)
 	dispatchEvents();
 }
 
+void Game::playNextBotTurn()
+{
+	if (m_pokerTable.processNextBotTurn())
+		dispatchEvents();
+}
+
 std::vector<PlayerInfo> Game::getPlayers() const
 {
 	std::vector<PlayerInfo> players;

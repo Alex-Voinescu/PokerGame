@@ -16,6 +16,7 @@ class QLabel;
 class QPushButton;
 class QPaintEvent;
 class QResizeEvent;
+class QTimer;
 
 class PokerTableWidget : public QWidget, public IGameListener
 {
@@ -50,6 +51,9 @@ protected:
 private:
     std::unique_ptr<IGame> m_game;
 
+    QTimer* m_botTimer;
+    bool m_handActive = false;
+
     int avatarIndex;
 
     std::vector<PlayerInfo> m_players;
@@ -80,6 +84,9 @@ private:
 
     void setupButtons();
     void refreshGameState();
+
+    void scheduleNextBotTurn();
+    void processNextBotTurn();
 
     QString getRankSymbol(CardRank rank) const;
     QString getSuitSymbol(CardSuit suit) const;

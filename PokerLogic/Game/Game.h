@@ -15,6 +15,7 @@ public:
 
 	void startHand() override;
 	void performAction(PlayerAction action, int amount = 0) override;
+	void playNextBotTurn() override;
 
 	std::vector<PlayerInfo> getPlayers() const override;
 	std::vector<Card> getCommunityCards() const override;

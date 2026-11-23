@@ -31,6 +31,7 @@ public:
 
 	virtual void startHand() = 0;
 	virtual void performAction(PlayerAction action, int amount = 0) = 0;
+	virtual void playNextBotTurn() = 0;
 
 	virtual std::vector<PlayerInfo> getPlayers() const = 0;
 	virtual std::vector<Card> getCommunityCards() const = 0;

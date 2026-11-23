@@ -7,9 +7,11 @@
 #include <QPushButton>
 #include <QSlider>
 #include <QLabel>
+#include <QTimer>
 #include <QMessageBox>
 #include <QPixmap>
 #include <QFont>
+
 
 #include <utility>
 
@@ -20,6 +22,7 @@ PokerTableWidget::PokerTableWidget(
 )
 	: QWidget(parent),
 	m_game(std::move(game)),
+	m_botTimer(nullptr),
 	avatarIndex(avatarIndex),
 	statusText("Your turn"),
 	homeButton(nullptr),
@@ -69,13 +72,28 @@ PokerTableWidget::PokerTableWidget(
 
 	setupButtons();
 
+	m_botTimer = new QTimer(this);
+	m_botTimer->setSingleShot(true);
+
+	connect(
+		m_botTimer,
+		&QTimer::timeout,
+		this,
+		&PokerTableWidget::processNextBotTurn
+	);
+
 	if (m_game)
 	{
 		m_game->addListener(this);
 
 		refreshGameState();
+
+		m_handActive = true;
 		m_game->startHand();
+
+
 		refreshGameState();
+		scheduleNextBotTurn();
 	}
 }
 
@@ -126,6 +144,9 @@ void PokerTableWidget::setupButtons()
 				return;
 
 			m_game->performAction(PlayerAction::Fold);
+
+			refreshGameState();
+			scheduleNextBotTurn();
 		});
 
 	connect(callButton, &QPushButton::clicked,
@@ -139,6 +160,9 @@ void PokerTableWidget::setupButtons()
 				m_game->performAction(PlayerAction::Check);
 			else
 				m_game->performAction(PlayerAction::Call);
+
+			refreshGameState();
+			scheduleNextBotTurn();
 		});
 
 	connect(raiseButton, &QPushButton::clicked,
@@ -202,6 +226,9 @@ void PokerTableWidget::setupButtons()
 
 			m_game->performAction(m_pendingBetAction, amount);
 
+			refreshGameState();
+			scheduleNextBotTurn();
+
 			raiseSlider->hide();
 			raiseAmountLabel->hide();
 			confirmRaiseButton->hide();
@@ -244,6 +271,34 @@ void PokerTableWidget::refreshGameState()
 	m_currentStage = m_game->getCurrentStage();
 
 	update();
+}
+
+void PokerTableWidget::scheduleNextBotTurn()
+{
+	if (!m_game || !m_botTimer || !m_handActive)
+		return;
+
+	if (m_currentPlayerIndex < 0 ||
+		m_currentPlayerIndex >= static_cast<int>(m_players.size()))
+	{
+		return;
+	}
+
+	if (m_players[m_currentPlayerIndex].type != PlayerType::Bot)
+		return;
+
+	m_botTimer->start(1000);
+}
+
+void PokerTableWidget::processNextBotTurn()
+{
+	if (!m_game || !m_handActive)
+		return;
+
+	m_game->playNextBotTurn();
+
+	refreshGameState();
+	scheduleNextBotTurn();
 }
 
 QString PokerTableWidget::getRankSymbol(CardRank rank) const
@@ -402,6 +457,11 @@ void PokerTableWidget::onCurrentPlayerChanged(int playerIndex)
 
 void PokerTableWidget::onHandEnded()
 {
+	m_handActive = false;
+
+	if (m_botTimer)
+		m_botTimer->stop();
+
 	statusText = "Hand ended.";
 	refreshGameState();
 }
