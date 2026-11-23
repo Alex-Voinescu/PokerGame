@@ -23,6 +23,7 @@ PokerTableWidget::PokerTableWidget(
 	: QWidget(parent),
 	m_game(std::move(game)),
 	m_botTimer(nullptr),
+	m_nextHandTimer(nullptr),
 	avatarIndex(avatarIndex),
 	statusText("Your turn"),
 	homeButton(nullptr),
@@ -80,6 +81,16 @@ PokerTableWidget::PokerTableWidget(
 		&QTimer::timeout,
 		this,
 		&PokerTableWidget::processNextBotTurn
+	);
+
+	m_nextHandTimer = new QTimer(this);
+	m_nextHandTimer->setSingleShot(true);
+
+	connect(
+		m_nextHandTimer,
+		&QTimer::timeout,
+		this,
+		&PokerTableWidget::startNextHand
 	);
 
 	if (m_game)
@@ -301,6 +312,28 @@ void PokerTableWidget::processNextBotTurn()
 	scheduleNextBotTurn();
 }
 
+void PokerTableWidget::startNextHand()
+{
+	if (!m_game)
+		return;
+
+	if (m_game->isGameOver())
+	{
+		m_handActive = false;
+		statusText = "Game Over!";
+		refreshGameState();
+		return;
+	}
+
+	m_handActive = true;
+	statusText = "Your turn";
+
+	m_game->startHand();
+
+	refreshGameState();
+	scheduleNextBotTurn();
+}
+
 QString PokerTableWidget::getRankSymbol(CardRank rank) const
 {
 	switch (rank)
@@ -452,6 +485,17 @@ void PokerTableWidget::onPotUpdated(int pot)
 void PokerTableWidget::onCurrentPlayerChanged(int playerIndex)
 {
 	m_currentPlayerIndex = playerIndex;
+
+	const bool isHumanTurn = m_handActive && (playerIndex == 0);
+
+	foldButton->setVisible(isHumanTurn);
+	callButton->setVisible(isHumanTurn);
+	raiseButton->setVisible(isHumanTurn);
+
+	foldButton->setEnabled(isHumanTurn);
+	callButton->setEnabled(isHumanTurn);
+	raiseButton->setEnabled(isHumanTurn);
+
 	update();
 }
 
@@ -462,8 +506,19 @@ void PokerTableWidget::onHandEnded()
 	if (m_botTimer)
 		m_botTimer->stop();
 
+	foldButton->setEnabled(false);
+	callButton->setEnabled(false);
+	raiseButton->setEnabled(false);
+
+	raiseSlider->hide();
+	raiseAmountLabel->hide();
+	confirmRaiseButton->hide();
+	cancelRaiseButton->hide();
+
 	statusText = "Hand ended.";
 	refreshGameState();
+
+	m_nextHandTimer->start(2000);
 }
 
 void PokerTableWidget::onPlayerChipsUpdated(int playerIndex, int chips)

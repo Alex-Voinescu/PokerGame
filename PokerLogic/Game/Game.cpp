@@ -121,6 +121,11 @@ int Game::getCurrentBet() const
 	return m_pokerTable.getCurrentBet();
 }
 
+bool Game::isGameOver() const
+{
+	return m_pokerTable.isGameOver();
+}
+
 void Game::dispatchEvents()
 {
 	std::vector<GameEvent> events = m_pokerTable.takeEvents();

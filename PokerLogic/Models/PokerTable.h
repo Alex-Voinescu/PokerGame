@@ -32,6 +32,8 @@ public:
 	int getCurrentBet() const;
 	int getMinimumRaiseAmount() const;
 
+	bool isGameOver() const;
+
 	std::vector<GameEvent> takeEvents();
 private:
 	bool processActionInternal(int playerIndex, PlayerAction action, int amount);
@@ -68,7 +70,6 @@ private:
 	bool isActionValid(int playerIndex, PlayerAction action, int amount) const;
 	bool hasPlayerCompletedBetting(int playerIndex) const;
 	bool isBettingRoundComplete() const;
-	bool isGameOver() const;
 
 	void resetForNewBettingRound();
 	void advanceStage();

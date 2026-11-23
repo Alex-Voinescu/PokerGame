@@ -43,4 +43,6 @@ public:
 	virtual int getPot() const = 0;
 	virtual int getCurrentPlayerIndex() const = 0;
 	virtual int getCurrentBet() const = 0;
+
+	virtual bool isGameOver() const = 0;
 };

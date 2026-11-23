@@ -27,6 +27,8 @@ public:
 	int getPot() const override;
 	int getCurrentPlayerIndex() const override;
 	int getCurrentBet() const override;
+
+	bool isGameOver() const override;
 private:
 	void dispatchEvents();
 

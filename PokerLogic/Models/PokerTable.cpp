@@ -136,6 +136,11 @@ int PokerTable::getMinimumRaiseAmount() const
 		: m_lastFullRaiseAmount;
 }
 
+bool PokerTable::isGameOver() const
+{
+	return getPlayersWithChipsCount() < 2;
+}
+
 std::vector<GameEvent> PokerTable::takeEvents()
 {
 	std::vector<GameEvent> events = std::move(m_events);
@@ -694,11 +699,6 @@ bool PokerTable::isBettingRoundComplete() const
 	}
 
 	return true;
-}
-
-bool PokerTable::isGameOver() const
-{
-	return getPlayersWithChipsCount() < 2;
 }
 
 void PokerTable::resetForNewBettingRound()

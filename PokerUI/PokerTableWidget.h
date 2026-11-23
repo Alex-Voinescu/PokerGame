@@ -52,6 +52,7 @@ private:
     std::unique_ptr<IGame> m_game;
 
     QTimer* m_botTimer;
+    QTimer* m_nextHandTimer;
     bool m_handActive = false;
 
     int avatarIndex;
@@ -87,6 +88,7 @@ private:
 
     void scheduleNextBotTurn();
     void processNextBotTurn();
+    void startNextHand();
 
     QString getRankSymbol(CardRank rank) const;
     QString getSuitSymbol(CardSuit suit) const;
