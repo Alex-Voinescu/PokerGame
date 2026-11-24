@@ -170,6 +170,7 @@
     <ClInclude Include="Factories\PokerGameCreator.h" />
     <ClInclude Include="Game\Game.h" />
     <ClInclude Include="Game\GameEvent.h" />
+    <ClInclude Include="IPokerDb.h" />
     <ClInclude Include="Models\Card.h" />
     <ClInclude Include="Models\Deck.h" />
     <ClInclude Include="Models\Player.h" />
@@ -188,11 +189,11 @@
     <ClCompile Include="Models\Player.cpp" />
     <ClCompile Include="Models\PokerTable.cpp" />
     <ClCompile Include="Strategies\EasyStrategy.cpp" />
-    <ClInclude Include="pokerDb.h" />
+    <ClInclude Include="PokerDb.h" />
     <ClInclude Include="sqlite3.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="pokerDb.cpp" />
+    <ClCompile Include="PokerDb.cpp" />
     <ClCompile Include="sqlite3.c" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
