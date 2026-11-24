@@ -2,7 +2,12 @@
 #include <iostream>
 
 
-pokerDb::pokerDb(const std::string& dbPath) : db(nullptr)
+IPokerDb* IPokerDb::create(const std::string& dbPath)
+{
+	return new PokerDb(dbPath);
+}
+
+PokerDb::PokerDb(const std::string& dbPath) : db(nullptr)
 {
 	int status = sqlite3_open(dbPath.c_str(), &db);
 
@@ -15,13 +20,13 @@ pokerDb::pokerDb(const std::string& dbPath) : db(nullptr)
 	initDb();
 }
 
-pokerDb::~pokerDb()
+PokerDb::~PokerDb()
 {
 	if (db != nullptr)
 		sqlite3_close(db);
 }
 
-bool pokerDb::createPlayer(const std::string& username, const std::string& avatarPath)
+bool PokerDb::createPlayer(const std::string& username, const std::string& avatarPath)
 {
 	const char* sql = "INSERT INTO players (username, avatar_path) VALUES (?, ?);";
 
@@ -54,7 +59,7 @@ bool pokerDb::createPlayer(const std::string& username, const std::string& avata
 	return false;
 }
 
-std::vector<PlayerProfile> pokerDb::getAllPlayers()
+std::vector<PlayerProfile> PokerDb::getAllPlayers()
 {
 	std::vector<PlayerProfile> players;
 	const char* sql = "SELECT id, username, avatar_path, chips_balance, last_daily_bonus FROM players;";
@@ -82,7 +87,7 @@ std::vector<PlayerProfile> pokerDb::getAllPlayers()
 	return players;
 }
 
-bool pokerDb::updateChips(int playerId, int newBalance)
+bool PokerDb::updateChips(int playerId, int newBalance)
 {
 	const char* sql = "UPDATE players SET chips_balance = ? WHERE id = ?;";
 
@@ -103,7 +108,7 @@ bool pokerDb::updateChips(int playerId, int newBalance)
 	return (status == SQLITE_DONE && sqlite3_changes(db) > 0);
 }
 
-bool pokerDb::claimDailyBonus(int playerId, int bonusAmount)
+bool PokerDb::claimDailyBonus(int playerId, int bonusAmount)
 {
 	const char* sql = R"(
         UPDATE players 
@@ -128,7 +133,7 @@ bool pokerDb::claimDailyBonus(int playerId, int bonusAmount)
 	return (status == SQLITE_DONE && sqlite3_changes(db) > 0);
 }
 
-bool pokerDb::deletePlayer(int playerId)
+bool PokerDb::deletePlayer(int playerId)
 {
 	const char* sql = "DELETE FROM players WHERE id = ?;";
 
@@ -148,7 +153,7 @@ bool pokerDb::deletePlayer(int playerId)
 	return (status == SQLITE_DONE && sqlite3_changes(db) > 0);
 }
 
-void pokerDb::initDb()
+void PokerDb::initDb()
 {
     const char* sql = R"(
         CREATE TABLE IF NOT EXISTS players (

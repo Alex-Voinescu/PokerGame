@@ -189,11 +189,11 @@
     <ClCompile Include="Models\Player.cpp" />
     <ClCompile Include="Models\PokerTable.cpp" />
     <ClCompile Include="Strategies\EasyStrategy.cpp" />
-    <ClInclude Include="PokerDb.h" />
+    <ClInclude Include="pokerDb.h" />
     <ClInclude Include="sqlite3.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="PokerDb.cpp" />
+    <ClCompile Include="pokerDb.cpp" />
     <ClCompile Include="sqlite3.c" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
