@@ -1,7 +1,11 @@
-
 #include "PokerUI.h"
 #include "MainMenuWidget.h"
 #include "PokerTableWidget.h"
+
+#include "../PokerLogic/Factories/PokerGameCreator.h"
+#include "../PokerLogic/Enums/BotDifficulty.h"
+
+#include <utility>
 
 PokerUI::PokerUI(QWidget* parent)
     : QMainWindow(parent)
@@ -26,16 +30,23 @@ void PokerUI::showMainMenu()
         this,
         [this](const QString& name, int avatar, int difficulty)
         {
-            auto* game = new PokerTableWidget(
-                name,
+            PokerGameCreator gameCreator;
+
+            auto game = gameCreator.createGame(
+                name.toStdString(),
+                static_cast<BotDifficulty>(difficulty)
+            );  
+
+            auto* table = new PokerTableWidget(
+                std::move(game),
                 avatar,
-                difficulty,
+                static_cast<BotDifficulty>(difficulty),
                 this
             );
 
-            setCentralWidget(game);
+            setCentralWidget(table);
 
-            connect(game, &PokerTableWidget::homeRequested,
+            connect(table, &PokerTableWidget::homeRequested,
                 this, &PokerUI::showMainMenu);
         });
 }

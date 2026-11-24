@@ -41,18 +41,62 @@ void PokerTable::startHand()
 
 	if (shouldAdvanceStageAutomatically())
 		advanceStage();
-
-	playBotTurns();
 }
 
 bool PokerTable::processAction(int playerIndex, PlayerAction action, int amount)
 {
-	if (!processActionInternal(playerIndex, action, amount))
+	return processActionInternal(playerIndex, action, amount);
+}
+
+bool PokerTable::processNextBotTurn()
+{
+	if (m_currentPlayerIndex < 0 ||
+		m_currentPlayerIndex >= static_cast<int>(m_players.size()) ||
+		m_currentStage == GameStage::Showdown)
+	{
+		return false;
+	}
+
+	Player& player = m_players[m_currentPlayerIndex];
+
+	if (player.getStatus() != PlayerStatus::Active ||
+		player.getPlayerType() != PlayerType::Bot ||
+		!m_botStrategy)
+	{
+		return false;
+	}
+
+	const auto& privateCards = player.getPrivateCards();
+
+	if (!privateCards.has_value())
 		return false;
 
-	playBotTurns();
+	int callAmount = m_currentBetRound -
+		player.getCurrentBetRound();
 
-	return true;
+	auto [action, amount] = m_botStrategy->decideAction(
+		*privateCards,
+		m_communityCards,
+		m_currentStage,
+		callAmount,
+		player.getChips()
+	);
+
+	if (processActionInternal(m_currentPlayerIndex, action, amount))
+		return true;
+
+	PlayerAction fallbackAction = PlayerAction::Check;
+
+	if (callAmount > 0 && player.getChips() <= callAmount)
+		fallbackAction = PlayerAction::AllIn;
+	else if (callAmount > 0)
+		fallbackAction = PlayerAction::Call;
+
+	return processActionInternal(
+		m_currentPlayerIndex,
+		fallbackAction,
+		0
+	);
 }
 
 int PokerTable::getCurrentPlayerIndex() const
@@ -83,6 +127,18 @@ int PokerTable::getPot() const
 int PokerTable::getCurrentBet() const
 {
 	return m_currentBetRound;
+}
+
+int PokerTable::getMinimumRaiseAmount() const
+{
+	return m_currentBetRound == 0
+		? BIG_BLIND
+		: m_lastFullRaiseAmount;
+}
+
+bool PokerTable::isGameOver() const
+{
+	return getPlayersWithChipsCount() < 2;
 }
 
 std::vector<GameEvent> PokerTable::takeEvents()
@@ -645,11 +701,6 @@ bool PokerTable::isBettingRoundComplete() const
 	return true;
 }
 
-bool PokerTable::isGameOver() const
-{
-	return getPlayersWithChipsCount() < 2;
-}
-
 void PokerTable::resetForNewBettingRound()
 {
 	m_currentBetRound = 0;
@@ -690,7 +741,7 @@ void PokerTable::advanceStage()
 
 	if (m_currentStage == GameStage::Showdown)
 	{
-		addEvent(GameEventType::Showdown); 
+		addEvent(GameEventType::Showdown);
 		endHand();
 		return;
 	}
@@ -740,7 +791,7 @@ void PokerTable::endHand()
 		awardPotToLastPlayer();
 	else
 		distributePot();
-	
+
 	moveDealerButton();
 
 	addEvent(GameEventType::HandEnded);
@@ -928,54 +979,6 @@ void PokerTable::advanceToNextPlayer()
 	);
 }
 
-void PokerTable::playBotTurns()
-{
-	while (m_currentPlayerIndex >= 0 &&
-		m_currentPlayerIndex < static_cast<int>(m_players.size()) && 
-		m_currentStage != GameStage::Showdown)
-	{
-		Player& player = m_players[m_currentPlayerIndex];
-
-		if (player.getStatus() != PlayerStatus::Active)
-			break;
-
-		if (player.getPlayerType() != PlayerType::Bot)
-			break;
-
-		if (!m_botStrategy)
-			break;
-
-		const auto& privateCards = player.getPrivateCards();
-
-		if (!privateCards.has_value())
-			break;
-
-		int callAmount = m_currentBetRound -
-			player.getCurrentBetRound();
-
-		auto [action, amount] = m_botStrategy->decideAction(
-			*privateCards,
-			m_communityCards,
-			m_currentStage,
-			callAmount,
-			player.getChips()
-		);
-
-		if (!processActionInternal(m_currentPlayerIndex, action, amount))
-		{
-			PlayerAction fallbackAction = PlayerAction::Check;
-
-			if (callAmount > 0 && player.getChips() <= callAmount)
-				fallbackAction = PlayerAction::AllIn;
-			else if (callAmount > 0)
-				fallbackAction = PlayerAction::Call;
-
-			if (!processActionInternal(m_currentPlayerIndex, fallbackAction, 0))
-				break;
-		}
-	}
-}
-
 int PokerTable::getNextActivePlayer(int playerIndex) const
 {
 	int numberOfPlayers = static_cast<int>(m_players.size());
@@ -1047,11 +1050,11 @@ int PokerTable::getPlayersWithChipsCount() const
 }
 
 void PokerTable::addEvent(
-	GameEventType type, 
-	int playerIndex, 
-	int amount, 
-	GameStage stage, 
-	PlayerAction action, 
+	GameEventType type,
+	int playerIndex,
+	int amount,
+	GameStage stage,
+	PlayerAction action,
 	const std::vector<Card>& cards)
 {
 	m_events.push_back({

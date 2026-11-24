@@ -43,6 +43,12 @@ void Game::performAction(PlayerAction action, int amount)
 	dispatchEvents();
 }
 
+void Game::playNextBotTurn()
+{
+	if (m_pokerTable.processNextBotTurn())
+		dispatchEvents();
+}
+
 std::vector<PlayerInfo> Game::getPlayers() const
 {
 	std::vector<PlayerInfo> players;
@@ -65,6 +71,36 @@ std::vector<Card> Game::getCommunityCards() const
 	return m_pokerTable.getCommunityCards();
 }
 
+std::optional<std::array<Card, 2>> Game::getHumanPlayerCards() const
+{
+	const auto& players = m_pokerTable.getPlayers();
+	for (const Player& player : players)
+	{
+		if (player.getPlayerType() == PlayerType::Human)
+			return player.getPrivateCards();
+	}
+
+	return std::nullopt;
+}
+
+int Game::getHumanPlayerCurrentBetRound() const
+{
+	const auto& players = m_pokerTable.getPlayers();
+
+	for (const Player& player : players)
+	{
+		if (player.getPlayerType() == PlayerType::Human)
+			return player.getCurrentBetRound();
+	}
+
+	return 0;
+}
+
+int Game::getMinimumRaiseAmount() const
+{
+	return m_pokerTable.getMinimumRaiseAmount();
+}
+
 GameStage Game::getCurrentStage() const
 {
 	return m_pokerTable.getCurrentStage();
@@ -83,6 +119,11 @@ int Game::getCurrentPlayerIndex() const
 int Game::getCurrentBet() const
 {
 	return m_pokerTable.getCurrentBet();
+}
+
+bool Game::isGameOver() const
+{
+	return m_pokerTable.isGameOver();
 }
 
 void Game::dispatchEvents()

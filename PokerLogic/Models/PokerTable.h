@@ -22,6 +22,7 @@ public:
 	void startHand();
 	
 	bool processAction(int playerIndex, PlayerAction action, int amount);
+	bool processNextBotTurn();
 
 	int getCurrentPlayerIndex() const;
 	const std::array<Player, 5>& getPlayers() const;
@@ -29,6 +30,9 @@ public:
 	GameStage getCurrentStage() const;
 	int getPot() const;
 	int getCurrentBet() const;
+	int getMinimumRaiseAmount() const;
+
+	bool isGameOver() const;
 
 	std::vector<GameEvent> takeEvents();
 private:
@@ -66,7 +70,6 @@ private:
 	bool isActionValid(int playerIndex, PlayerAction action, int amount) const;
 	bool hasPlayerCompletedBetting(int playerIndex) const;
 	bool isBettingRoundComplete() const;
-	bool isGameOver() const;
 
 	void resetForNewBettingRound();
 	void advanceStage();
@@ -81,7 +84,6 @@ private:
 	void postBlinds();
 	void setFirstPlayerToAct();
 	void advanceToNextPlayer();
-	void playBotTurns();
 
 	int getNextActivePlayer(int playerIndex) const;
 	int getNextPlayerWhoCanAct(int playerIndex) const;

@@ -79,6 +79,11 @@
   <ItemGroup>
     <QtMoc Include="PokerTableWidget.h" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PokerLogic\PokerLogic.vcxproj">
+      <Project>{0ce25873-13d5-49d0-b3a8-5f2693363968}</Project>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">
     <Import Project="$(QtMsBuild)\qt.targets" />

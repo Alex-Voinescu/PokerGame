@@ -5,30 +5,41 @@
 #include <QPaintEvent>
 #include <QResizeEvent>
 #include <QPushButton>
+#include <QSlider>
+#include <QLabel>
+#include <QTimer>
 #include <QMessageBox>
 #include <QPixmap>
 #include <QFont>
 
+
+#include <utility>
+
 PokerTableWidget::PokerTableWidget(
-    const QString& playerName,
-    int avatarIndex,
-    int difficulty,
-    QWidget* parent
+	std::unique_ptr<IGame> game,
+	int avatarIndex,
+	BotDifficulty difficulty,
+	QWidget* parent
 )
-    : QWidget(parent),
-    playerName(playerName),
-    avatarIndex(avatarIndex),
-    difficulty(difficulty),
-    statusText("Your turn"),
-    homeButton(nullptr),
-
-    foldButton(nullptr),
-    callButton(nullptr),
-    raiseButton(nullptr)
+	: QWidget(parent),
+	m_game(std::move(game)),
+	m_botTimer(nullptr),
+	m_nextHandTimer(nullptr),
+	avatarIndex(avatarIndex),
+	m_difficulty(difficulty),
+	statusText("Your turn"),
+	homeButton(nullptr),
+	foldButton(nullptr),
+	callButton(nullptr),
+	raiseButton(nullptr),
+	raiseSlider(nullptr),
+	raiseAmountLabel(nullptr),
+	confirmRaiseButton(nullptr),
+	cancelRaiseButton(nullptr)
 {
-    setMinimumSize(1000, 600);
+	setMinimumSize(1000, 600);
 
-    setStyleSheet(R"(
+	setStyleSheet(R"(
         QWidget {
             background-color: #064b2c;
             color: #f5e6b3;
@@ -62,341 +73,816 @@ PokerTableWidget::PokerTableWidget(
         }
     )");
 
-    setupButtons();
+	setupButtons();
+
+	m_botTimer = new QTimer(this);
+	m_botTimer->setSingleShot(true);
+
+	connect(
+		m_botTimer,
+		&QTimer::timeout,
+		this,
+		&PokerTableWidget::processNextBotTurn
+	);
+
+	m_nextHandTimer = new QTimer(this);
+	m_nextHandTimer->setSingleShot(true);
+
+	connect(
+		m_nextHandTimer,
+		&QTimer::timeout,
+		this,
+		&PokerTableWidget::startNextHand
+	);
+
+	if (m_game)
+	{
+		m_game->addListener(this);
+
+		refreshGameState();
+
+		m_handActive = true;
+		m_game->startHand();
+
+
+		refreshGameState();
+		scheduleNextBotTurn();
+	}
+}
+
+PokerTableWidget::~PokerTableWidget()
+{
+	if (m_game)
+		m_game->removeListener(this);
 }
 
 void PokerTableWidget::setupButtons()
 {
-    homeButton = new QPushButton("⌂ HOME", this);
+	homeButton = new QPushButton("⌂ HOME", this);
 
-    foldButton = new QPushButton("FOLD", this);
-    callButton = new QPushButton("CHECK / CALL", this);
-    raiseButton = new QPushButton("RAISE", this);
+	foldButton = new QPushButton("FOLD", this);
+	callButton = new QPushButton("CHECK / CALL", this);
+	raiseButton = new QPushButton("RAISE", this);
 
-    foldButton->setObjectName("foldButton");
-    callButton->setObjectName("callButton");
-    raiseButton->setObjectName("raiseButton");
+	raiseSlider = new QSlider(Qt::Horizontal, this);
+	
+	raiseAmountLabel = new QLabel(this);
+	raiseAmountLabel->setAlignment(Qt::AlignCenter);
+	raiseAmountLabel->setStyleSheet(
+		"color: #f6d675;"
+		"font-family: Georgia;"
+		"font-size: 14px;"
+		"font-weight: bold;"
+	);
+	
+	confirmRaiseButton = new QPushButton("CONFIRM", this);
+	cancelRaiseButton = new QPushButton("CANCEL", this);
 
-    connect(homeButton, &QPushButton::clicked,
-        this, &PokerTableWidget::homeRequested);
+	raiseSlider->hide();
+	raiseAmountLabel->hide();
+	confirmRaiseButton->hide();
+	cancelRaiseButton->hide();
 
+	foldButton->setObjectName("foldButton");
+	callButton->setObjectName("callButton");
+	raiseButton->setObjectName("raiseButton");
 
-    connect(foldButton, &QPushButton::clicked,
-        this, [this]() {
-            statusText = "You selected Fold (visual demo).";
-            update();
-        });
+	connect(homeButton, &QPushButton::clicked,
+		this, &PokerTableWidget::homeRequested);
 
-    connect(callButton, &QPushButton::clicked,
-        this, [this]() {
-            statusText = "You selected Check / Call (visual demo).";
-            update();
-        });
+	 
+	connect(foldButton, &QPushButton::clicked,
+		this, [this]() {
+			if (!m_game || m_currentPlayerIndex != 0)
+				return;
 
-    connect(raiseButton, &QPushButton::clicked,
-        this, [this]() {
-            statusText = "You selected Raise (visual demo).";
-            update();
-        });
+			m_game->performAction(PlayerAction::Fold);
+
+			refreshGameState();
+			scheduleNextBotTurn();
+		});
+
+	connect(callButton, &QPushButton::clicked,
+		this, [this]() {
+			if (!m_game || m_currentPlayerIndex != 0)
+				return;
+
+			const int humanBet = m_game->getHumanPlayerCurrentBetRound();
+
+			if (humanBet == m_currentBet)
+				m_game->performAction(PlayerAction::Check);
+			else
+				m_game->performAction(PlayerAction::Call);
+
+			refreshGameState();
+			scheduleNextBotTurn();
+		});
+
+	connect(raiseButton, &QPushButton::clicked,
+		this, [this]() {
+			if (!m_game || m_currentPlayerIndex != 0 || m_players.empty())
+				return;
+
+			const int humanBet = m_game->getHumanPlayerCurrentBetRound();
+			const int humanChips = m_players[0].chips;	
+			const int callAmount = m_currentBet - humanBet;
+
+			if (m_currentBet == 0)
+			{
+				m_pendingBetAction = PlayerAction::Bet;
+				m_raiseMinimum = m_game->getMinimumRaiseAmount();
+				m_raiseMaximum = humanChips;
+			}
+			else
+			{
+				m_pendingBetAction = PlayerAction::Raise;
+				m_raiseMinimum = m_game->getMinimumRaiseAmount();
+				m_raiseMaximum = humanChips - callAmount;
+			}
+
+			if (m_raiseMaximum < m_raiseMinimum)
+				return;
+
+			raiseSlider->setRange(m_raiseMinimum, m_raiseMaximum);
+			raiseSlider->setValue(m_raiseMinimum);
+
+			raiseAmountLabel->setText(
+				QString::number(m_raiseMinimum) + " chips"
+			);
+
+			foldButton->hide();
+			callButton->hide();
+			raiseButton->hide();
+
+			raiseSlider->show();
+			raiseAmountLabel->show();
+			confirmRaiseButton->show();
+			cancelRaiseButton->show();
+
+			statusText = "";
+			update();
+		});
+
+	connect(raiseSlider, &QSlider::valueChanged,
+		this, [this](int value) {
+			raiseAmountLabel->setText(
+				QString::number(value) + " chips"
+			);
+		});
+
+	connect(confirmRaiseButton, &QPushButton::clicked,
+		this, [this]() {
+			if (!m_game || m_currentPlayerIndex != 0)
+				return;
+
+			const int amount = raiseSlider->value();
+
+			m_game->performAction(m_pendingBetAction, amount);
+
+			refreshGameState();
+			scheduleNextBotTurn();
+
+			raiseSlider->hide();
+			raiseAmountLabel->hide();
+			confirmRaiseButton->hide();
+			cancelRaiseButton->hide();
+
+			foldButton->show();
+			callButton->show();
+			raiseButton->show();
+		});
+
+	connect(cancelRaiseButton, &QPushButton::clicked,
+		this, [this]() {
+			raiseSlider->hide();
+			raiseAmountLabel->hide();
+			confirmRaiseButton->hide();
+			cancelRaiseButton->hide();
+
+			foldButton->show();
+			callButton->show();
+			raiseButton->show();
+
+			statusText = "Your turn";
+			update();
+		});
+}
+
+void PokerTableWidget::refreshGameState()
+{
+	if (!m_game)
+		return;
+
+	m_players = m_game->getPlayers();
+	m_communityCards = m_game->getCommunityCards();
+	m_humanCards = m_game->getHumanPlayerCards();
+
+	m_pot = m_game->getPot();
+	m_currentPlayerIndex = m_game->getCurrentPlayerIndex();
+	m_currentBet = m_game->getCurrentBet();
+
+	m_currentStage = m_game->getCurrentStage();
+
+	update();
+}
+
+void PokerTableWidget::scheduleNextBotTurn()
+{
+	if (!m_game || !m_botTimer || !m_handActive)
+		return;
+
+	if (m_currentPlayerIndex < 0 ||
+		m_currentPlayerIndex >= static_cast<int>(m_players.size()))
+	{
+		return;
+	}
+
+	if (m_players[m_currentPlayerIndex].type != PlayerType::Bot)
+		return;
+
+	m_botTimer->start(1000);
+}
+
+void PokerTableWidget::processNextBotTurn()
+{
+	if (!m_game || !m_handActive)
+		return;
+
+	m_game->playNextBotTurn();
+
+	refreshGameState();
+	scheduleNextBotTurn();
+}
+
+void PokerTableWidget::startNextHand()
+{
+	if (!m_game)
+		return;
+
+	if (m_game->isGameOver())
+	{
+		m_handActive = false;
+		statusText = "Game Over!";
+		refreshGameState();
+		return;
+	}
+
+	m_handActive = true;
+	statusText = "Your turn";
+
+	m_game->startHand();
+
+	refreshGameState();
+	scheduleNextBotTurn();
+}
+
+QString PokerTableWidget::getRankSymbol(CardRank rank) const
+{
+	switch (rank)
+	{
+	case CardRank::Two: return "2";
+	case CardRank::Three: return "3";
+	case CardRank::Four: return "4";
+	case CardRank::Five: return "5";
+	case CardRank::Six: return "6";
+	case CardRank::Seven: return "7";
+	case CardRank::Eight: return "8";
+	case CardRank::Nine: return "9";
+	case CardRank::Ten: return "10";
+	case CardRank::Jack: return "J";
+	case CardRank::Queen: return "Q";
+	case CardRank::King: return "K";
+	case CardRank::Ace: return "A";
+	}
+
+	return "?";
+}
+
+QString PokerTableWidget::getSuitSymbol(CardSuit suit) const
+{
+	switch (suit)
+	{
+	case CardSuit::Hearts: return "♥";
+	case CardSuit::Diamonds: return "♦";
+	case CardSuit::Clubs: return "♣";
+	case CardSuit::Spades: return "♠";
+	}
+
+	return "?";
 }
 
 
 void PokerTableWidget::resizeEvent(QResizeEvent* event)
 {
-    QWidget::resizeEvent(event);
+	QWidget::resizeEvent(event);
 
-    const int buttonY = height() - 60;
+	const int buttonY = height() - 60;
 
-    homeButton->setGeometry(
-        25, 20, 130, 42
-    );
+	homeButton->setGeometry(
+		25, 20, 130, 42
+	);
 
 
-    const int totalWidth = 140 + 25 + 180 + 25 + 140;
-    const int startX = (width() - totalWidth) / 2;
+	const int totalWidth = 140 + 25 + 180 + 25 + 140;
+	const int startX = (width() - totalWidth) / 2;
 
-    foldButton->setGeometry(
-        startX, buttonY, 140, 45
-    );
+	foldButton->setGeometry(
+		startX, buttonY, 140, 45
+	);
 
-    callButton->setGeometry(
-        startX + 165, buttonY, 180, 45
-    );
+	callButton->setGeometry(
+		startX + 165, buttonY, 180, 45
+	);
 
-    raiseButton->setGeometry(
-        startX + 370, buttonY, 140, 45
-    );
+	raiseButton->setGeometry(
+		startX + 370, buttonY, 140, 45
+	);
+
+	const double scaleX = width() / 1000.0;
+	const double scaleY = height() / 760.0;
+
+	raiseAmountLabel->setGeometry(
+		580 * scaleX, 620 * scaleY, 
+		320 * scaleX, 25 * scaleY
+	);
+
+	raiseSlider->setGeometry(
+		580 * scaleX, 650 * scaleY, 
+		320 * scaleX, 30 * scaleY
+	);
+
+	confirmRaiseButton->setGeometry(
+		startX + 90, buttonY, 140, 45
+	);
+
+	cancelRaiseButton->setGeometry(
+		startX + 255, buttonY, 140, 45
+	);
 }
 
+void PokerTableWidget::onPlayerAction(
+	int playerIndex,
+	PlayerAction action,
+	int amount)
+{
+	if (playerIndex < 0 || playerIndex >= static_cast<int>(m_players.size()))
+		return;
+
+	const QString playerName =
+		QString::fromStdString(m_players[playerIndex].name);
+
+	switch (action)
+	{
+	case PlayerAction::Fold:
+		statusText = playerName + " folded.";
+		break;
+
+	case PlayerAction::Check:
+		statusText = playerName + " checked.";
+		break;
+
+	case PlayerAction::Call:
+		statusText = playerName + " called " + QString::number(amount) + ".";
+		break;
+
+	case PlayerAction::Bet:
+		statusText = playerName + " bet " + QString::number(amount) + ".";
+		break;
+
+	case PlayerAction::Raise:
+		statusText = playerName + " raised to " + QString::number(amount) + ".";
+		break;
+
+	case PlayerAction::AllIn:
+		statusText = playerName + " went all-in.";
+		break;
+	}
+
+	update();
+}
+
+void PokerTableWidget::onStageChanged(GameStage stage)
+{
+	m_currentStage = stage;
+	update();
+}
+
+void PokerTableWidget::onCommunityCardsDealt(const std::vector<Card>& cards)
+{
+	m_communityCards.insert(
+		m_communityCards.end(),
+		cards.begin(),
+		cards.end()
+	);
+
+	update();
+}
+
+void PokerTableWidget::onPotUpdated(int pot)
+{
+	m_pot = pot;
+	update();
+}
+
+void PokerTableWidget::onCurrentPlayerChanged(int playerIndex)
+{
+	m_currentPlayerIndex = playerIndex;
+
+	const bool isHumanTurn = m_handActive && (playerIndex == 0);
+
+	foldButton->setVisible(isHumanTurn);
+	callButton->setVisible(isHumanTurn);
+	raiseButton->setVisible(isHumanTurn);
+
+	foldButton->setEnabled(isHumanTurn);
+	callButton->setEnabled(isHumanTurn);
+	raiseButton->setEnabled(isHumanTurn);
+
+	update();
+}
+
+void PokerTableWidget::onHandEnded()
+{
+	m_handActive = false;
+
+	if (m_botTimer)
+		m_botTimer->stop();
+
+	foldButton->setEnabled(false);
+	callButton->setEnabled(false);
+	raiseButton->setEnabled(false);
+
+	raiseSlider->hide();
+	raiseAmountLabel->hide();
+	confirmRaiseButton->hide();
+	cancelRaiseButton->hide();
+
+	statusText = "Hand ended.";
+	refreshGameState();
+
+	m_nextHandTimer->start(2000);
+}
+
+void PokerTableWidget::onPlayerChipsUpdated(int playerIndex, int chips)
+{
+	if (playerIndex < 0 || playerIndex >= static_cast<int>(m_players.size()))
+		return;
+
+	m_players[playerIndex].chips = chips;
+	update();
+}
+
+void PokerTableWidget::onShowdown()
+{
+	statusText = "Showdown!";
+	refreshGameState();
+}
 
 void PokerTableWidget::paintEvent(QPaintEvent* event)
 {
-    Q_UNUSED(event);
+	Q_UNUSED(event);
 
-    QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing);
-    painter.setRenderHint(QPainter::SmoothPixmapTransform);
+	QPainter painter(this);
+	painter.setRenderHint(QPainter::Antialiasing);
+	painter.setRenderHint(QPainter::SmoothPixmapTransform);
 
-    painter.scale(width() / 1000.0, height() / 760.0);
+	painter.scale(width() / 1000.0, height() / 760.0);
 
-    painter.fillRect(0, 0, 1000, 760, QColor("#064b2c"));
+	painter.fillRect(0, 0, 1000, 760, QColor("#064b2c"));
 
-    painter.setPen(QColor("#f6d675"));
-    painter.setFont(QFont("Georgia", 22, QFont::Bold));
-    painter.drawText(QRect(0, 12, 1000, 45),
-        Qt::AlignCenter, "TEXAS HOLD'EM");
+	painter.setPen(QColor("#f6d675"));
+	painter.setFont(QFont("Georgia", 22, QFont::Bold));
+	painter.drawText(QRect(0, 12, 1000, 45),
+		Qt::AlignCenter, "TEXAS HOLD'EM");
 
-    painter.setPen(QPen(QColor("#c99b35"), 9));
-    painter.setBrush(QColor("#073d26"));
-    painter.drawEllipse(QRectF(75, 85, 850, 555));
+	painter.setPen(QPen(QColor("#c99b35"), 9));
+	painter.setBrush(QColor("#073d26"));
+	painter.drawEllipse(QRectF(75, 85, 850, 555));
 
-    painter.setPen(QPen(QColor("#b88a2d"), 3));
-    painter.setBrush(QColor("#12643b"));
-    painter.drawEllipse(QRectF(91, 101, 818, 523));
+	painter.setPen(QPen(QColor("#b88a2d"), 3));
+	painter.setBrush(QColor("#12643b"));
+	painter.drawEllipse(QRectF(91, 101, 818, 523));
 
-    painter.setPen(QPen(QColor("#65a477"), 2, Qt::DashLine));
-    painter.setBrush(Qt::NoBrush);
-    painter.drawEllipse(QRectF(115, 125, 770, 475));
+	painter.setPen(QPen(QColor("#65a477"), 2, Qt::DashLine));
+	painter.setBrush(Qt::NoBrush);
+	painter.drawEllipse(QRectF(115, 125, 770, 475));
 
-    auto drawAvatar = [&](int index, int centerX, int centerY, int size)
-        {
-            const QString path = QString(":/avatars/avatar_%1.png")
-                .arg(index + 1, 2, 10, QChar('0'));
+	auto drawAvatar = [&](int index, int centerX, int centerY, int size)
+		{
+			const QString path = QString(":/avatars/avatar_%1.png")
+				.arg(index + 1, 2, 10, QChar('0'));
 
-            QPixmap pixmap(path);
+			QPixmap pixmap(path);
 
-            painter.save();
+			painter.save();
 
-            QPainterPath clip;
-            clip.addEllipse(
-                centerX - size / 2,
-                centerY - size / 2,
-                size,
-                size
-            );
+			QPainterPath clip;
+			clip.addEllipse(
+				centerX - size / 2,
+				centerY - size / 2,
+				size,
+				size
+			);
 
-            painter.setClipPath(clip);
+			painter.setClipPath(clip);
 
-            if (!pixmap.isNull())
-            {
-                painter.drawPixmap(
-                    QRect(centerX - size / 2, centerY - size / 2,
-                        size, size),
-                    pixmap
-                );
-            }
-            else
-            {
-                painter.fillPath(clip, QColor("#174d35"));
-            }
+			if (!pixmap.isNull())
+			{
+				painter.drawPixmap(
+					QRect(centerX - size / 2, centerY - size / 2,
+						size, size),
+					pixmap
+				);
+			}
+			else
+			{
+				painter.fillPath(clip, QColor("#174d35"));
+			}
 
-            painter.restore();
+			painter.restore();
 
-            painter.setPen(QPen(QColor("#e7c45d"), 3));
-            painter.setBrush(Qt::NoBrush);
-            painter.drawEllipse(
-                centerX - size / 2,
-                centerY - size / 2,
-                size,
-                size
-            );
-        };
+			painter.setPen(QPen(QColor("#e7c45d"), 3));
+			painter.setBrush(Qt::NoBrush);
+			painter.drawEllipse(
+				centerX - size / 2,
+				centerY - size / 2,
+				size,
+				size
+			);
+		};
 
-    auto drawPlayer = [&](int index,
-        const QString& name,
-        const QString& chips,
-        int x,
-        int y,
-        bool isHuman,
-        bool active)
-        {
-            const int avatarSize = isHuman ? 78 : 66;
+	auto drawPlayer = [&](int index,
+		const QString& name,
+		const QString& chips,
+		int x,
+		int y,
+		bool isHuman,
+		bool active)
+		{
+			const int avatarSize = isHuman ? 78 : 66;
 
-            if (active)
-            {
-                painter.setPen(QPen(QColor("#ffe36b"), 3));
-                painter.setBrush(Qt::NoBrush);
-                painter.drawEllipse(
-                    x - avatarSize / 2 - 6,
-                    y - avatarSize / 2 - 6,
-                    avatarSize + 12,
-                    avatarSize + 12
-                );
-            }
+			if (active)
+			{
+				painter.setPen(QPen(QColor("#ffe36b"), 3));
+				painter.setBrush(Qt::NoBrush);
+				painter.drawEllipse(
+					x - avatarSize / 2 - 6,
+					y - avatarSize / 2 - 6,
+					avatarSize + 12,
+					avatarSize + 12
+				);
+			}
 
-            drawAvatar(index, x, y, avatarSize);
+			drawAvatar(index, x, y, avatarSize);
 
-            QRectF plaque(x - 82, y + avatarSize / 2 + 5, 164, 55);
+			QRectF plaque(x - 82, y + avatarSize / 2 + 5, 164, 55);
 
-            painter.setPen(QPen(QColor("#e7c45d"), 2));
-            painter.setBrush(QColor("#172d24"));
-            painter.drawRoundedRect(plaque, 10, 10);
+			painter.setPen(QPen(QColor("#e7c45d"), 2));
+			painter.setBrush(QColor("#172d24"));
+			painter.drawRoundedRect(plaque, 10, 10);
 
-            painter.setPen(Qt::white);
-            painter.setFont(QFont("Georgia", 11, QFont::Bold));
-            painter.drawText(
-                QRectF(plaque.left() + 4, plaque.top() + 5,
-                    plaque.width() - 8, 21),
-                Qt::AlignCenter,
-                name
-            );
+			painter.setPen(Qt::white);
+			painter.setFont(QFont("Georgia", 11, QFont::Bold));
+			painter.drawText(
+				QRectF(plaque.left() + 4, plaque.top() + 5,
+					plaque.width() - 8, 21),
+				Qt::AlignCenter,
+				name
+			);
 
-            painter.setPen(QColor("#f6d675"));
-            painter.setFont(QFont("Georgia", 10));
-            painter.drawText(
-                QRectF(plaque.left() + 4, plaque.top() + 27,
-                    plaque.width() - 8, 20),
-                Qt::AlignCenter,
-                chips
-            );
-        };
+			painter.setPen(QColor("#f6d675"));
+			painter.setFont(QFont("Georgia", 10));
+			painter.drawText(
+				QRectF(plaque.left() + 4, plaque.top() + 27,
+					plaque.width() - 8, 20),
+				Qt::AlignCenter,
+				chips
+			);
+		};
 
-    auto drawCardBack = [&](int x, int y)
-        {
-            QRect card(x, y, 39, 55);
+	auto drawCardBack = [&](int x, int y)
+		{
+			QRect card(x, y, 39, 55);
 
-            painter.setPen(QPen(QColor("#e7c45d"), 2));
-            painter.setBrush(QColor("#f2eee2"));
-            painter.drawRoundedRect(card, 5, 5);
+			painter.setPen(QPen(QColor("#e7c45d"), 2));
+			painter.setBrush(QColor("#f2eee2"));
+			painter.drawRoundedRect(card, 5, 5);
 
-            QRect inner = card.adjusted(4, 4, -4, -4);
+			QRect inner = card.adjusted(4, 4, -4, -4);
 
-            painter.setPen(QPen(QColor("#a9c7e8"), 1));
-            painter.setBrush(QColor("#174f91"));
-            painter.drawRoundedRect(inner, 3, 3);
+			painter.setPen(QPen(QColor("#a9c7e8"), 1));
+			painter.setBrush(QColor("#174f91"));
+			painter.drawRoundedRect(inner, 3, 3);
 
-            painter.setPen(QPen(QColor("#8eb5e3"), 1));
-            painter.drawLine(inner.topLeft(), inner.bottomRight());
-            painter.drawLine(inner.topRight(), inner.bottomLeft());
-        };
+			painter.setPen(QPen(QColor("#8eb5e3"), 1));
+			painter.drawLine(inner.topLeft(), inner.bottomRight());
+			painter.drawLine(inner.topRight(), inner.bottomLeft());
+		};
 
-    auto drawCard = [&](int x, int y,
-        const QString& value, const QString& suit,
-        bool red)
-        {
-            QRect card(x, y, 55, 76);
+	auto drawCard = [&](int x, int y,
+		const QString& value, const QString& suit,
+		bool red)
+		{
+			QRect card(x, y, 55, 76);
 
-            painter.setPen(QPen(QColor("#d9cba5"), 1));
-            painter.setBrush(QColor("#fffdf4"));
-            painter.drawRoundedRect(card, 5, 5);
+			painter.setPen(QPen(QColor("#d9cba5"), 1));
+			painter.setBrush(QColor("#fffdf4"));
+			painter.drawRoundedRect(card, 5, 5);
 
-            painter.setPen(red ? QColor("#c62828") : QColor("#172b25"));
-            painter.setFont(QFont("Georgia", 14, QFont::Bold));
+			painter.setPen(red ? QColor("#c62828") : QColor("#172b25"));
+			painter.setFont(QFont("Georgia", 14, QFont::Bold));
 
-            painter.drawText(
-                QRect(x + 5, y + 4, 25, 23),
-                Qt::AlignLeft | Qt::AlignTop,
-                value
-            );
+			painter.drawText(
+				QRect(x + 5, y + 4, 25, 23),
+				Qt::AlignLeft | Qt::AlignTop,
+				value
+			);
 
-            painter.setFont(QFont("Georgia", 17, QFont::Bold));
-            painter.drawText(
-                QRect(x + 5, y + 25, 45, 35),
-                Qt::AlignCenter,
-                suit
-            );
-        };
-
-
-    drawPlayer((avatarIndex + 4) % 10,
-        "Oliver", "850 chips", 855, 365, false, false);
-    drawCardBack(215, 245);
-    drawCardBack(257, 245);
-
-    drawPlayer((avatarIndex + 2) % 10,
-        "Sophia", "980 chips", 735, 150, false, false);
-    drawCardBack(685, 245);
-    drawCardBack(727, 245);
-
-    drawPlayer((avatarIndex + 1) % 10,
-        "Gauss", "1,250 chips", 265, 150, false, false);
-    drawCardBack(205, 345);
-    drawCardBack(247, 345);
-
-    drawPlayer((avatarIndex + 3) % 10,
-        "Max", "1,500 chips", 145, 365, false, true);
-    drawCardBack(753, 345);
-    drawCardBack(795, 345);
+			painter.setFont(QFont("Georgia", 17, QFont::Bold));
+			painter.drawText(
+				QRect(x + 5, y + 25, 45, 35),
+				Qt::AlignCenter,
+				suit
+			);
+		};
 
 
-    painter.setPen(QPen(QColor("#e7c45d"), 2));
-    painter.setBrush(QColor("#073d26"));
-    painter.drawRoundedRect(QRectF(410, 270, 180, 48), 12, 12);
+	//Bot players
+	
+	//Oliver, Sophia, Gauss, Max -> botX[], botY[], boxAvatarOffsets[]
+	const int botX[] = { 855, 735, 265, 145 };
+	const int botY[] = { 365, 150, 150, 365 };
+	const int botAvatarOffsets[] = { 4, 2, 1, 3 };
 
-    painter.setPen(QColor("#f6d675"));
-    painter.setFont(QFont("Georgia", 15, QFont::Bold));
-    painter.drawText(QRect(410, 275, 180, 35),
-        Qt::AlignCenter, "POT: 450");
+	const int botCardsX[][2] = {
+		{ 215, 257 }, // Oliver
+		{ 685, 727 }, // Sophia
+		{ 205, 247 }, // Gauss
+		{ 753, 795 } // Max
+	};
 
-    // Community cards
-    drawCard(348, 355, "10", "♠", false);
-    drawCard(408, 355, "J", "♦", true);
-    drawCard(468, 355, "Q", "♣", false);
-    drawCard(528, 355, "K", "♥", true);
-    drawCard(588, 355, "A", "♠", false);
+	//Oliver, Sophia, Gauss, Max -> botCardsY[]
+	const int botCardsY[] = { 245, 245, 345, 345 };
 
-    // Decorative chips
-    auto drawChips = [&](int x, int y)
-        {
-            const QColor chipColors[] = {
-                QColor("#c62828"),
-                QColor("#eeeeee"),
-                QColor("#245da8")
-            };
+	for (int i = 1; i < static_cast<int>(m_players.size()); ++i)
+	{
+		const PlayerInfo& player = m_players[i];
+		const int seatIndex = i - 1;
 
-            for (int i = 0; i < 3; ++i)
-            {
-                painter.setPen(QPen(QColor("#f2d78a"), 2));
-                painter.setBrush(chipColors[i]);
-                painter.drawEllipse(x + i * 17, y, 25, 25);
+		//Player
+		drawPlayer(
+			(avatarIndex + botAvatarOffsets[seatIndex]) % 10,
+			QString::fromStdString(player.name),
+			QString("%1 chips").arg(player.chips),
+			botX[seatIndex],
+			botY[seatIndex],
+			false,
+			i == m_currentPlayerIndex
+		);
 
-                painter.setPen(QPen(QColor("#ffffff"), 1));
-                painter.drawEllipse(x + i * 17 + 5, y + 5, 15, 15);
-            }
-        };
-
-    drawChips(455, 450);
-
-    // Human player
-    drawPlayer(
-        avatarIndex,
-        playerName,
-        "1,000 chips",
-        500, 520,
-        true, true
-    );
-
-    // Human cards - face up for visual preview
-    drawCard(430, 615, "A", "♥", true);
-    drawCard(490, 615, "K", "♠", false);
-
-    // Action status panel - right side of player's cards
-    QRectF statusPanel(565, 615, 350, 76);
-
-    painter.setPen(QPen(QColor("#c99b35"), 2));
-    painter.setBrush(QColor("#073d26"));
-    painter.drawRoundedRect(statusPanel, 10, 10);
-
-    painter.setPen(QColor("#f6d675"));
-    painter.setFont(QFont("Georgia", 12, QFont::Bold));
-
-    painter.drawText(
-        statusPanel.adjusted(12, 8, -12, -8),
-        Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap,
-        statusText
-    );
+		//Player's private cards
+		drawCardBack(botCardsX[seatIndex][0], botCardsY[seatIndex]);
+		drawCardBack(botCardsX[seatIndex][1], botCardsY[seatIndex]);
+	}
 
 
-    // Difficulty indicator
-    const QString difficultyName =
-        difficulty == 0 ? "Easy" :
-        difficulty == 1 ? "Medium" : "Hard";
+	painter.setPen(QPen(QColor("#e7c45d"), 2));
+	painter.setBrush(QColor("#073d26"));
+	painter.drawRoundedRect(QRectF(410, 270, 180, 48), 12, 12);
 
-    painter.setPen(QColor("#f5e6b3"));
-    painter.setFont(QFont("Georgia", 10));
-    painter.drawText(
-        QRect(20, 735, 200, 18),
-        Qt::AlignLeft | Qt::AlignVCenter,
-        "Difficulty: " + difficultyName
-    );
+	painter.setPen(QColor("#f6d675"));
+	painter.setFont(QFont("Georgia", 15, QFont::Bold));
+	painter.drawText(QRect(410, 275, 180, 35),
+		Qt::AlignCenter, QString("POT: %1").arg(m_pot));
+
+	// Community cards
+	const int startX = 348;
+	const int cardY = 355;
+	const int cardSpacing = 60;
+
+	for (size_t i = 0; i < m_communityCards.size(); ++i)
+	{
+		const Card& card = m_communityCards[i];
+
+		const QString rank = getRankSymbol(card.getRank());
+		const QString suit = getSuitSymbol(card.getSuit());
+
+		const bool isRed =
+			card.getSuit() == CardSuit::Hearts ||
+			card.getSuit() == CardSuit::Diamonds;
+
+		drawCard(
+			startX + static_cast<int>(i) * cardSpacing,
+			cardY,
+			rank,
+			suit,
+			isRed
+		);
+	}
+
+
+	// Decorative chips
+	auto drawChips = [&](int x, int y)
+		{
+			const QColor chipColors[] = {
+				QColor("#c62828"),
+				QColor("#eeeeee"),
+				QColor("#245da8")
+			};
+
+			for (int i = 0; i < 3; ++i)
+			{
+				painter.setPen(QPen(QColor("#f2d78a"), 2));
+				painter.setBrush(chipColors[i]);
+				painter.drawEllipse(x + i * 17, y, 25, 25);
+
+				painter.setPen(QPen(QColor("#ffffff"), 1));
+				painter.drawEllipse(x + i * 17 + 5, y + 5, 15, 15);
+			}
+		};
+
+	drawChips(455, 450);
+
+	// Human player
+	if (!m_players.empty())
+	{
+		const PlayerInfo& humanPlayer = m_players[0];
+
+		drawPlayer(
+			avatarIndex,
+			QString::fromStdString(humanPlayer.name),
+			QString("%1 chips").arg(humanPlayer.chips),
+			500, 520,
+			true,
+			m_currentPlayerIndex == 0
+		);
+	}
+
+	// Human cards - face up for visual preview
+	const int humanCardsStartX = 430;
+	const int humanCardsY = 615;
+	const int humanCardSpacing = 60;
+
+	if (m_humanCards.has_value())
+	{
+		for (size_t i = 0; i < m_humanCards->size(); ++i)
+		{
+			const Card& card = (*m_humanCards)[i];
+
+			const QString rank = getRankSymbol(card.getRank());
+			const QString suit = getSuitSymbol(card.getSuit());
+
+			const bool isRed =
+				card.getSuit() == CardSuit::Hearts ||
+				card.getSuit() == CardSuit::Diamonds;
+
+			drawCard(
+				humanCardsStartX + static_cast<int>(i) * humanCardSpacing,
+				humanCardsY,
+				rank,
+				suit,
+				isRed
+			);
+		}
+	}
+
+	// Action status panel - right side of player's cards
+	QRectF statusPanel(565, 615, 350, 76);
+
+	painter.setPen(QPen(QColor("#c99b35"), 2));
+	painter.setBrush(QColor("#073d26"));
+	painter.drawRoundedRect(statusPanel, 10, 10);
+
+	painter.setPen(QColor("#f6d675"));
+	painter.setFont(QFont("Georgia", 12, QFont::Bold));
+
+	painter.drawText(
+		statusPanel.adjusted(12, 8, -12, -8),
+		Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap,
+		statusText
+	);
+
+
+	// Difficulty indicator
+	const QString difficultyName =
+		[this]() -> QString 
+		{
+			switch (m_difficulty)
+			{
+			case BotDifficulty::Easy: return "Easy";
+			case BotDifficulty::Medium: return "Medium";
+			case BotDifficulty::Hard: return "Hard";
+			}
+
+			return "Unknown";
+		}();
+
+	painter.setPen(QColor("#f5e6b3"));
+	painter.setFont(QFont("Georgia", 10));
+
+	painter.drawText(
+	    QRect(20, 735, 200, 18),
+	    Qt::AlignLeft | Qt::AlignVCenter,
+	    "Difficulty: " + difficultyName
+	);
 }

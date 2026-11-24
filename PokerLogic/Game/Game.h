@@ -14,15 +14,21 @@ public:
 	void removeListener(IGameListener* listener) override;
 
 	void startHand() override;
-
 	void performAction(PlayerAction action, int amount = 0) override;
+	void playNextBotTurn() override;
 
 	std::vector<PlayerInfo> getPlayers() const override;
 	std::vector<Card> getCommunityCards() const override;
+	std::optional<std::array<Card, 2>> getHumanPlayerCards() const override;
+	int getHumanPlayerCurrentBetRound() const override;
+	int getMinimumRaiseAmount() const override;
+
 	GameStage getCurrentStage() const override;
 	int getPot() const override;
 	int getCurrentPlayerIndex() const override;
 	int getCurrentBet() const override;
+
+	bool isGameOver() const override;
 private:
 	void dispatchEvents();
 
