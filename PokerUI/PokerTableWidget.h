@@ -10,6 +10,7 @@
 
 #include "../PokerLogic/API/Interfaces/IGame.h"
 #include "../PokerLogic/API/Interfaces/IGameListener.h"
+#include "../PokerLogic/Enums/BotDifficulty.h"
 
 class QSlider;
 class QLabel;
@@ -26,6 +27,7 @@ public:
     explicit PokerTableWidget(
         std::unique_ptr<IGame> game,
         int avatarIndex,
+        BotDifficulty difficulty,
         QWidget* parent = nullptr
     );
 
@@ -56,6 +58,7 @@ private:
     bool m_handActive = false;
 
     int avatarIndex;
+    BotDifficulty m_difficulty;
 
     std::vector<PlayerInfo> m_players;
     std::vector<Card> m_communityCards;

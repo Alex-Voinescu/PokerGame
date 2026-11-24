@@ -18,6 +18,7 @@
 PokerTableWidget::PokerTableWidget(
 	std::unique_ptr<IGame> game,
 	int avatarIndex,
+	BotDifficulty difficulty,
 	QWidget* parent
 )
 	: QWidget(parent),
@@ -25,6 +26,7 @@ PokerTableWidget::PokerTableWidget(
 	m_botTimer(nullptr),
 	m_nextHandTimer(nullptr),
 	avatarIndex(avatarIndex),
+	m_difficulty(difficulty),
 	statusText("Your turn"),
 	homeButton(nullptr),
 	foldButton(nullptr),
@@ -861,16 +863,26 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 	);
 
 
-	//// Difficulty indicator
-	//const QString difficultyName =
-	//    difficulty == 0 ? "Easy" :
-	//    difficulty == 1 ? "Medium" : "Hard";
+	// Difficulty indicator
+	const QString difficultyName =
+		[this]() -> QString 
+		{
+			switch (m_difficulty)
+			{
+			case BotDifficulty::Easy: return "Easy";
+			case BotDifficulty::Medium: return "Medium";
+			case BotDifficulty::Hard: return "Hard";
+			}
+
+			return "Unknown";
+		}();
 
 	painter.setPen(QColor("#f5e6b3"));
 	painter.setFont(QFont("Georgia", 10));
-	//painter.drawText(
-	//    QRect(20, 735, 200, 18),
-	//    Qt::AlignLeft | Qt::AlignVCenter,
-	//    "Difficulty: " + difficultyName
-	//);
+
+	painter.drawText(
+	    QRect(20, 735, 200, 18),
+	    Qt::AlignLeft | Qt::AlignVCenter,
+	    "Difficulty: " + difficultyName
+	);
 }

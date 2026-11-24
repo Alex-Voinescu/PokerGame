@@ -40,6 +40,7 @@ void PokerUI::showMainMenu()
             auto* table = new PokerTableWidget(
                 std::move(game),
                 avatar,
+                static_cast<BotDifficulty>(difficulty),
                 this
             );
 
