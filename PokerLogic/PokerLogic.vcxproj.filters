@@ -105,9 +105,6 @@
     <ClInclude Include="Factories\GameCreator.h">
       <Filter>Header Files\Factories</Filter>
     </ClInclude>
-    <ClInclude Include="Factories\PokerGameCreator.h">
-      <Filter>Header Files\Factories</Filter>
-    </ClInclude>
     <ClInclude Include="Strategies\IBotStrategy.h">
       <Filter>Header Files\Strategies</Filter>
     </ClInclude>
@@ -148,9 +145,6 @@
     </ClCompile>
     <ClCompile Include="Game\Game.cpp">
       <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Factories\PokerGameCreator.cpp">
-      <Filter>Source Files\Factories</Filter>
     </ClCompile>
     <ClCompile Include="Strategies\EasyStrategy.cpp">
       <Filter>Source Files\Strategies</Filter>

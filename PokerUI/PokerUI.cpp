@@ -2,7 +2,7 @@
 #include "MainMenuWidget.h"
 #include "PokerTableWidget.h"
 
-#include "../PokerLogic/Factories/PokerGameCreator.h"
+#include "../PokerLogic/API/Interfaces/IGame.h"
 #include "../PokerLogic/Enums/BotDifficulty.h"
 
 #include <utility>
@@ -30,9 +30,7 @@ void PokerUI::showMainMenu()
         this,
         [this](const QString& name, int avatar, int difficulty)
         {
-            PokerGameCreator gameCreator;
-
-            auto game = gameCreator.createGame(
+            auto game = IGame::createGame(
                 name.toStdString(),
                 static_cast<BotDifficulty>(difficulty)
             );  

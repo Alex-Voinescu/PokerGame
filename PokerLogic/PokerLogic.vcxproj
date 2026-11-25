@@ -166,8 +166,6 @@
     <ClInclude Include="Evaluation\HandRank.h" />
     <ClInclude Include="Evaluation\HandResult.h" />
     <ClInclude Include="Factories\BotStrategyFactory.h" />
-    <ClInclude Include="Factories\GameCreator.h" />
-    <ClInclude Include="Factories\PokerGameCreator.h" />
     <ClInclude Include="Game\Game.h" />
     <ClInclude Include="Game\GameEvent.h" />
     <ClInclude Include="IPokerDb.h" />
@@ -182,7 +180,6 @@
   <ItemGroup>
     <ClCompile Include="Evaluation\HandEvaluator.cpp" />
     <ClCompile Include="Factories\BotStrategyFactory.cpp" />
-    <ClCompile Include="Factories\PokerGameCreator.cpp" />
     <ClCompile Include="Game\Game.cpp" />
     <ClCompile Include="Models\Card.cpp" />
     <ClCompile Include="Models\Deck.cpp" />
