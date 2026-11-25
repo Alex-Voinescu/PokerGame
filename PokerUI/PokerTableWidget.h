@@ -80,6 +80,7 @@ private:
     QPushButton* foldButton;
     QPushButton* callButton;
     QPushButton* raiseButton;
+    QPushButton* allInButton;
 
     QSlider* raiseSlider;
     QLabel* raiseAmountLabel;

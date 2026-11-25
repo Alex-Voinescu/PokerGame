@@ -12,7 +12,7 @@
 #include <QPixmap>
 #include <QFont>
 
-
+#include <algorithm>
 #include <utility>
 
 PokerTableWidget::PokerTableWidget(
@@ -27,11 +27,12 @@ PokerTableWidget::PokerTableWidget(
 	m_nextHandTimer(nullptr),
 	avatarIndex(avatarIndex),
 	m_difficulty(difficulty),
-	statusText("Your turn"),
+	statusText(""),
 	homeButton(nullptr),
 	foldButton(nullptr),
 	callButton(nullptr),
 	raiseButton(nullptr),
+	allInButton(nullptr),
 	raiseSlider(nullptr),
 	raiseAmountLabel(nullptr),
 	confirmRaiseButton(nullptr),
@@ -71,6 +72,20 @@ PokerTableWidget::PokerTableWidget(
         QPushButton#raiseButton {
             background-color: #a87916;
         }
+
+		QPushButton#allInButton {
+			background-color: #7d1717;
+		}
+
+		QPushButton#allInButton:hover {
+			background-color: #a51f1f;
+		}
+
+		QPushButton#allInButton:disabled {
+			background-color: #3a2929;
+			color: #888888;
+			border: 2px solid #665050;
+		}
     )");
 
 	setupButtons();
@@ -123,6 +138,7 @@ void PokerTableWidget::setupButtons()
 	foldButton = new QPushButton("FOLD", this);
 	callButton = new QPushButton("CHECK / CALL", this);
 	raiseButton = new QPushButton("RAISE", this);
+	allInButton = new QPushButton("ALL-IN", this);
 
 	raiseSlider = new QSlider(Qt::Horizontal, this);
 
@@ -142,10 +158,12 @@ void PokerTableWidget::setupButtons()
 	raiseAmountLabel->hide();
 	confirmRaiseButton->hide();
 	cancelRaiseButton->hide();
+	allInButton->hide();
 
 	foldButton->setObjectName("foldButton");
 	callButton->setObjectName("callButton");
 	raiseButton->setObjectName("raiseButton");
+	allInButton->setObjectName("allInButton");
 
 	connect(homeButton, &QPushButton::clicked,
 		this, &PokerTableWidget::homeRequested);
@@ -162,6 +180,16 @@ void PokerTableWidget::setupButtons()
 			scheduleNextBotTurn();
 		});
 
+	connect(allInButton, &QPushButton::clicked,
+		this, [this]() {
+			if (!m_game || m_currentPlayerIndex != 0)
+				return;
+
+			m_game->performAction(PlayerAction::AllIn);
+
+			refreshGameState();
+			scheduleNextBotTurn();
+		});
 	connect(callButton, &QPushButton::clicked,
 		this, [this]() {
 			if (!m_game || m_currentPlayerIndex != 0)
@@ -191,13 +219,13 @@ void PokerTableWidget::setupButtons()
 			{
 				m_pendingBetAction = PlayerAction::Bet;
 				m_raiseMinimum = m_game->getMinimumRaiseAmount();
-				m_raiseMaximum = humanChips;
+				m_raiseMaximum = std::min(150, humanChips);
 			}
 			else
 			{
 				m_pendingBetAction = PlayerAction::Raise;
 				m_raiseMinimum = m_game->getMinimumRaiseAmount();
-				m_raiseMaximum = humanChips - callAmount;
+				m_raiseMaximum = std::min(150, humanChips - callAmount);
 			}
 
 			if (m_raiseMaximum < m_raiseMinimum)
@@ -213,14 +241,13 @@ void PokerTableWidget::setupButtons()
 			foldButton->hide();
 			callButton->hide();
 			raiseButton->hide();
+			allInButton->hide();
 
 			raiseSlider->show();
 			raiseAmountLabel->show();
 			confirmRaiseButton->show();
 			cancelRaiseButton->show();
 
-			statusText = "";
-			update();
 		});
 
 	connect(raiseSlider, &QSlider::valueChanged,
@@ -247,9 +274,7 @@ void PokerTableWidget::setupButtons()
 			confirmRaiseButton->hide();
 			cancelRaiseButton->hide();
 
-			foldButton->show();
-			callButton->show();
-			raiseButton->show();
+			onCurrentPlayerChanged(m_currentPlayerIndex);
 		});
 
 	connect(cancelRaiseButton, &QPushButton::clicked,
@@ -259,12 +284,7 @@ void PokerTableWidget::setupButtons()
 			confirmRaiseButton->hide();
 			cancelRaiseButton->hide();
 
-			foldButton->show();
-			callButton->show();
-			raiseButton->show();
-
-			statusText = "Your turn";
-			update();
+			onCurrentPlayerChanged(m_currentPlayerIndex);
 		});
 }
 
@@ -328,7 +348,6 @@ void PokerTableWidget::startNextHand()
 	}
 
 	m_handActive = true;
-	statusText = "Your turn";
 
 	m_game->startHand();
 
@@ -383,7 +402,7 @@ void PokerTableWidget::resizeEvent(QResizeEvent* event)
 	);
 
 
-	const int totalWidth = 140 + 25 + 180 + 25 + 140;
+	const int totalWidth = 140 + 25 + 180 + 25 + 140 + 15 + 120;
 	const int startX = (width() - totalWidth) / 2;
 
 	foldButton->setGeometry(
@@ -396,6 +415,10 @@ void PokerTableWidget::resizeEvent(QResizeEvent* event)
 
 	raiseButton->setGeometry(
 		startX + 370, buttonY, 140, 45
+	);
+
+	allInButton->setGeometry(
+		startX + 525, buttonY, 120, 45
 	);
 
 	const double scaleX = width() / 1000.0;
@@ -490,13 +513,18 @@ void PokerTableWidget::onCurrentPlayerChanged(int playerIndex)
 
 	const bool isHumanTurn = m_handActive && (playerIndex == 0);
 
+	const bool canAllIn =
+		isHumanTurn && !m_players.empty() && m_players[0].chips > 0;
+
 	foldButton->setVisible(isHumanTurn);
 	callButton->setVisible(isHumanTurn);
 	raiseButton->setVisible(isHumanTurn);
+	allInButton->setVisible(isHumanTurn);
 
 	foldButton->setEnabled(isHumanTurn);
 	callButton->setEnabled(isHumanTurn);
 	raiseButton->setEnabled(isHumanTurn);
+	allInButton->setEnabled(canAllIn);
 
 	update();
 }
@@ -511,6 +539,12 @@ void PokerTableWidget::onHandEnded()
 	foldButton->setEnabled(false);
 	callButton->setEnabled(false);
 	raiseButton->setEnabled(false);
+	allInButton->setEnabled(false);
+
+	foldButton->hide();
+	callButton->hide();
+	raiseButton->hide();
+	allInButton->hide();
 
 	raiseSlider->hide();
 	raiseAmountLabel->hide();
