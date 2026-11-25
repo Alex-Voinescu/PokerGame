@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -25,6 +26,11 @@ class IGame
 {
 public:
 	virtual ~IGame() = default;
+
+	static std::unique_ptr<IGame> createGame(
+		const std::string& playerName,
+		BotDifficulty difficulty
+	);
 
 	virtual void addListener(IGameListener* listener) = 0;
 	virtual void removeListener(IGameListener* listener) = 0;

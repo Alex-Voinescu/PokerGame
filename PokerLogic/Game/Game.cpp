@@ -8,6 +8,13 @@ Game::Game(const std::string& playerName, BotDifficulty difficulty)
 {
 }
 
+std::unique_ptr<IGame> IGame::createGame(
+	const std::string& playerName,
+	BotDifficulty difficulty)
+{
+	return std::make_unique<Game>(playerName, difficulty);
+}
+
 void Game::addListener(IGameListener* listener)
 {
 	if (listener == nullptr)
