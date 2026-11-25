@@ -154,15 +154,9 @@ bool PokerTable::processActionInternal(int playerIndex, PlayerAction action, int
 	if (!isActionValid(playerIndex, action, amount))
 		return false;
 
-	addEvent(
-		GameEventType::PlayerAction,
-		playerIndex,
-		amount,
-		m_currentStage,
-		action
-	);
-
 	Player& player = m_players[playerIndex];
+
+	int eventAmount = amount;
 
 	switch (action)
 	{
@@ -177,6 +171,8 @@ bool PokerTable::processActionInternal(int playerIndex, PlayerAction action, int
 		int paidAmount = std::min(callAmount, player.getChips());
 
 		addContribution(playerIndex, paidAmount);
+
+		eventAmount = paidAmount;
 
 		updatePlayerAfterBettingAction(playerIndex);
 
@@ -202,6 +198,7 @@ bool PokerTable::processActionInternal(int playerIndex, PlayerAction action, int
 		addContribution(playerIndex, raiseAmount);
 
 		m_currentBetRound = player.getCurrentBetRound();
+		eventAmount = m_currentBetRound;
 
 		updatePlayerAfterBettingAction(playerIndex);
 
@@ -213,6 +210,9 @@ bool PokerTable::processActionInternal(int playerIndex, PlayerAction action, int
 	{
 		int previousBet = m_currentBetRound;
 		int amountToPay = player.getChips();
+
+		eventAmount = amountToPay;
+
 		int newBet = player.getCurrentBetRound() + amountToPay;
 		int raiseIncrement = newBet - previousBet;
 
@@ -236,6 +236,14 @@ bool PokerTable::processActionInternal(int playerIndex, PlayerAction action, int
 	default:
 		break;
 	}
+	
+	addEvent(
+		GameEventType::PlayerAction,
+		playerIndex,
+		eventAmount,
+		m_currentStage,
+		action
+	);
 
 	m_hasActed[playerIndex] = true;
 	m_lastBetLevelWhenActed[playerIndex] = m_currentBetRound;

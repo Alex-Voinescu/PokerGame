@@ -125,7 +125,7 @@ void PokerTableWidget::setupButtons()
 	raiseButton = new QPushButton("RAISE", this);
 
 	raiseSlider = new QSlider(Qt::Horizontal, this);
-	
+
 	raiseAmountLabel = new QLabel(this);
 	raiseAmountLabel->setAlignment(Qt::AlignCenter);
 	raiseAmountLabel->setStyleSheet(
@@ -134,7 +134,7 @@ void PokerTableWidget::setupButtons()
 		"font-size: 14px;"
 		"font-weight: bold;"
 	);
-	
+
 	confirmRaiseButton = new QPushButton("CONFIRM", this);
 	cancelRaiseButton = new QPushButton("CANCEL", this);
 
@@ -150,7 +150,7 @@ void PokerTableWidget::setupButtons()
 	connect(homeButton, &QPushButton::clicked,
 		this, &PokerTableWidget::homeRequested);
 
-	 
+
 	connect(foldButton, &QPushButton::clicked,
 		this, [this]() {
 			if (!m_game || m_currentPlayerIndex != 0)
@@ -184,7 +184,7 @@ void PokerTableWidget::setupButtons()
 				return;
 
 			const int humanBet = m_game->getHumanPlayerCurrentBetRound();
-			const int humanChips = m_players[0].chips;	
+			const int humanChips = m_players[0].chips;
 			const int callAmount = m_currentBet - humanBet;
 
 			if (m_currentBet == 0)
@@ -402,12 +402,12 @@ void PokerTableWidget::resizeEvent(QResizeEvent* event)
 	const double scaleY = height() / 760.0;
 
 	raiseAmountLabel->setGeometry(
-		580 * scaleX, 620 * scaleY, 
+		580 * scaleX, 620 * scaleY,
 		320 * scaleX, 25 * scaleY
 	);
 
 	raiseSlider->setGeometry(
-		580 * scaleX, 650 * scaleY, 
+		580 * scaleX, 650 * scaleY,
 		320 * scaleX, 30 * scaleY
 	);
 
@@ -517,7 +517,11 @@ void PokerTableWidget::onHandEnded()
 	confirmRaiseButton->hide();
 	cancelRaiseButton->hide();
 
-	statusText = "Hand ended.";
+	if (!statusText.isEmpty())
+		statusText += " Hand ended.";
+	else
+		statusText = "Hand ended.";
+
 	refreshGameState();
 
 	m_nextHandTimer->start(2000);
@@ -708,7 +712,7 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 
 
 	//Bot players
-	
+
 	//Oliver, Sophia, Gauss, Max -> botX[], botY[], boxAvatarOffsets[]
 	const int botX[] = { 855, 735, 265, 145 };
 	const int botY[] = { 365, 150, 150, 365 };
@@ -865,7 +869,7 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 
 	// Difficulty indicator
 	const QString difficultyName =
-		[this]() -> QString 
+		[this]() -> QString
 		{
 			switch (m_difficulty)
 			{
@@ -881,8 +885,8 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 	painter.setFont(QFont("Georgia", 10));
 
 	painter.drawText(
-	    QRect(20, 735, 200, 18),
-	    Qt::AlignLeft | Qt::AlignVCenter,
-	    "Difficulty: " + difficultyName
+		QRect(20, 735, 200, 18),
+		Qt::AlignLeft | Qt::AlignVCenter,
+		"Difficulty: " + difficultyName
 	);
 }
