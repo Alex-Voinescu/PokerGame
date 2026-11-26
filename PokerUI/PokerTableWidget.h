@@ -63,6 +63,7 @@ private:
     std::vector<PlayerInfo> m_players;
     std::vector<Card> m_communityCards;
     std::optional<std::array<Card, 2>> m_humanCards;
+    std::optional<ShowdownResult> m_showdownResult;
 
     int m_pot = 0;
     int m_currentPlayerIndex = -1;
@@ -96,4 +97,5 @@ private:
 
     QString getRankSymbol(CardRank rank) const;
     QString getSuitSymbol(CardSuit suit) const;
+    QString getHandRankName(HandRank rank) const;
 };

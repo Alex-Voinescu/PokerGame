@@ -136,6 +136,11 @@ int PokerTable::getMinimumRaiseAmount() const
 		: m_lastFullRaiseAmount;
 }
 
+const std::optional<ShowdownResult>& PokerTable::getShowdownResult() const
+{
+	return m_showdownResult;
+}
+
 bool PokerTable::isGameOver() const
 {
 	return getPlayersWithChipsCount() < 2;
@@ -236,7 +241,7 @@ bool PokerTable::processActionInternal(int playerIndex, PlayerAction action, int
 	default:
 		break;
 	}
-	
+
 	addEvent(
 		GameEventType::PlayerAction,
 		playerIndex,
@@ -529,37 +534,88 @@ void PokerTable::validatePots(const std::vector<Pot>& pots) const
 	}
 }
 
-std::vector<int> PokerTable::determineWinners(const Pot& pot) const
+std::vector<ShowdownPlayerResult> PokerTable::evaluateShowdownPlayers(
+	const std::vector<Pot>& pots
+) const
+{
+	std::vector<ShowdownPlayerResult> evaluatedPlayers;
+
+	for (const Pot& pot : pots)
+	{
+		for (int playerIndex : pot.eligiblePlayers)
+		{
+			bool alreadyEvaluated = false;
+
+			for (const ShowdownPlayerResult& result : evaluatedPlayers)
+			{
+				if (result.playerIndex == playerIndex)
+				{
+					alreadyEvaluated = true;
+					break;
+				}
+			}
+
+			if (alreadyEvaluated)
+				continue;
+
+			const auto& privateCards =
+				m_players[playerIndex].getPrivateCards();
+
+			HandResult handResult = HandEvaluator::evaluateHand(
+				*privateCards, m_communityCards);
+
+			evaluatedPlayers.push_back({
+				playerIndex,
+				*privateCards,
+				handResult
+				});
+		}
+	}
+
+	return evaluatedPlayers;
+}
+
+std::vector<int> PokerTable::determineWinners(
+	const Pot& pot,
+	const std::vector<ShowdownPlayerResult>& evaluatedPlayers
+) const
 {
 	std::vector<int> winners;
+
 	int bestPlayerIndex = pot.eligiblePlayers[0];
 
+	auto findPlayerResult = [&evaluatedPlayers](int playerIndex)
+		-> const ShowdownPlayerResult&
+		{
+			for (const ShowdownPlayerResult& result : evaluatedPlayers)
+			{
+				if (result.playerIndex == playerIndex)
+					return result;
+			}
+
+			throw std::logic_error("Missing evaluated player result");
+		};
+
+	HandResult bestHand =
+		findPlayerResult(bestPlayerIndex).handResult;
+
 	winners.push_back(bestPlayerIndex);
-
-	const auto& privateCards =
-		m_players[bestPlayerIndex].getPrivateCards();
-
-	HandResult bestHand = HandEvaluator::evaluateHand(
-		*privateCards, m_communityCards);
 
 	for (int i = 1; i < static_cast<int>(pot.eligiblePlayers.size()); i++)
 	{
 		int playerIndex = pot.eligiblePlayers[i];
 
-		const auto& privateCards =
-			m_players[playerIndex].getPrivateCards();
-
-		HandResult currentHand = HandEvaluator::evaluateHand(
-			*privateCards, m_communityCards);
+		const HandResult& currentHand =
+			findPlayerResult(playerIndex).handResult;
 
 		HandComparison comparison =
 			HandEvaluator::compareHands(currentHand, bestHand);
 
 		if (comparison == HandComparison::FirstWins)
 		{
-			bestHand = currentHand;
 			winners.clear();
 			winners.push_back(playerIndex);
+			bestHand = currentHand;
 		}
 		else if (comparison == HandComparison::Tie)
 		{
@@ -597,9 +653,18 @@ void PokerTable::distributeRemainder(
 	}
 }
 
-void PokerTable::distributeSinglePot(const Pot& pot, int& totalDistributed)
+void PokerTable::distributeSinglePot(
+	const Pot& pot,
+	int& totalDistributed,
+	const std::vector<ShowdownPlayerResult>& evaluatedPlayers)
 {
-	std::vector<int> winners = determineWinners(pot);
+	std::vector<int> winners = determineWinners(pot, evaluatedPlayers);
+
+	//Store the result of this pot for the UI.
+	m_showdownResult->pots.push_back({
+		pot.amount,
+		winners
+		});
 
 	int share = pot.amount / static_cast<int>(winners.size());
 	int remainder = pot.amount % static_cast<int>(winners.size());
@@ -825,6 +890,8 @@ void PokerTable::resetHand()
 	m_communityCards.clear();
 	m_currentStage = GameStage::PreFlop;
 
+	m_showdownResult.reset();
+
 	resetBettingRoundState();
 	resetPlayersForNewHand();
 }
@@ -843,9 +910,17 @@ void PokerTable::distributePot()
 
 	validatePots(pots);
 
+	//Evaluate all eligible players only once.
+	std::vector<ShowdownPlayerResult> evaluatedPlayers =
+		evaluateShowdownPlayers(pots);
+
+	//Store the evaluated hands for the UI.
+	m_showdownResult.emplace();
+	m_showdownResult->players = evaluatedPlayers;
+
 	for (const Pot& pot : pots)
 	{
-		distributeSinglePot(pot, totalDistributed);
+		distributeSinglePot(pot, totalDistributed, evaluatedPlayers);
 	}
 
 	if (totalRefunded + totalDistributed != initialPot)

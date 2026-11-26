@@ -90,6 +90,11 @@ std::optional<std::array<Card, 2>> Game::getHumanPlayerCards() const
 	return std::nullopt;
 }
 
+const std::optional<ShowdownResult>& Game::getShowdownResult() const
+{
+	return m_pokerTable.getShowdownResult();
+}
+
 int Game::getHumanPlayerCurrentBetRound() const
 {
 	const auto& players = m_pokerTable.getPlayers();

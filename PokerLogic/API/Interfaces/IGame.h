@@ -11,6 +11,7 @@
 #include "../../Enums/PlayerAction.h"
 #include "../../Enums/PlayerStatus.h"
 #include "../../Enums/PlayerType.h"
+#include "../../Evaluation/ShowdownResult.h"
 #include "../../Models/Card.h"
 #include "IGameListener.h"
 
@@ -42,6 +43,7 @@ public:
 	virtual std::vector<PlayerInfo> getPlayers() const = 0;
 	virtual std::vector<Card> getCommunityCards() const = 0;
 	virtual std::optional<std::array<Card, 2>> getHumanPlayerCards() const = 0;
+	virtual const std::optional<ShowdownResult>& getShowdownResult() const = 0;
 	virtual int getHumanPlayerCurrentBetRound() const = 0;
 	virtual int getMinimumRaiseAmount() const = 0;
 
