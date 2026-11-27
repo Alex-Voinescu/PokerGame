@@ -90,6 +90,11 @@ std::optional<std::array<Card, 2>> Game::getHumanPlayerCards() const
 	return std::nullopt;
 }
 
+const std::optional<ShowdownResult>& Game::getShowdownResult() const
+{
+	return m_pokerTable.getShowdownResult();
+}
+
 int Game::getHumanPlayerCurrentBetRound() const
 {
 	const auto& players = m_pokerTable.getPlayers();
@@ -126,6 +131,21 @@ int Game::getCurrentPlayerIndex() const
 int Game::getCurrentBet() const
 {
 	return m_pokerTable.getCurrentBet();
+}
+
+int Game::getDealerIndex() const
+{
+	return m_pokerTable.getDealerIndex();
+}
+
+int Game::getSmallBlindPlayerIndex() const
+{
+	return m_pokerTable.getSmallBlindPlayerIndex();
+}
+
+int Game::getBigBlindPlayerIndex() const
+{
+	return m_pokerTable.getBigBlindPlayerIndex();
 }
 
 bool Game::isGameOver() const

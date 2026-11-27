@@ -2,12 +2,14 @@
 
 #include <array>
 #include <memory>
+#include <optional>
 #include <vector>
 #include <string>
 
 #include "../Enums/BotDifficulty.h"
 #include "../Enums/GameStage.h"
 #include "../Enums/PlayerAction.h"
+#include "../Evaluation/ShowdownResult.h"
 #include "../Game/GameEvent.h"
 #include "../Strategies/IBotStrategy.h"
 #include "Player.h"
@@ -20,7 +22,7 @@ public:
 	PokerTable(const std::string& playerName, BotDifficulty difficulty);
 
 	void startHand();
-	
+
 	bool processAction(int playerIndex, PlayerAction action, int amount);
 	bool processNextBotTurn();
 
@@ -32,12 +34,18 @@ public:
 	int getCurrentBet() const;
 	int getMinimumRaiseAmount() const;
 
+	int	getDealerIndex() const;
+	int getSmallBlindPlayerIndex() const;
+	int getBigBlindPlayerIndex() const;
+
+	const std::optional<ShowdownResult>& getShowdownResult() const;
+
 	bool isGameOver() const;
 
 	std::vector<GameEvent> takeEvents();
 private:
 	bool processActionInternal(int playerIndex, PlayerAction action, int amount);
-	
+
 	void initializeDeck();
 
 	void dealPrivateCards();
@@ -59,12 +67,23 @@ private:
 		const std::vector<int>& contributionLevels,
 		int& totalRefunded);
 	void validatePots(const std::vector<Pot>& pots) const;
-	std::vector<int> determineWinners(const Pot& pot) const;
+	std::vector<ShowdownPlayerResult> evaluateShowdownPlayers(
+		const std::vector<Pot>& pots
+	) const;
+
+	std::vector<int> determineWinners(
+		const Pot& pot,
+		const std::vector<ShowdownPlayerResult>& evaluatedPlayers
+	) const;
 	void distributeRemainder(
 		const std::vector<int>& winners,
 		int remainder,
 		int& totalDistributed);
-	void distributeSinglePot(const Pot& pot, int& totalDistributed);
+	void distributeSinglePot(
+		const Pot& pot,
+		int& totalDistributed,
+		const std::vector<ShowdownPlayerResult>& evaluatedPlayers
+	);
 
 	bool isRaiseReopened(int playerIndex) const;
 	bool isActionValid(int playerIndex, PlayerAction action, int amount) const;
@@ -109,6 +128,8 @@ private:
 
 	Deck m_deck;
 	std::vector<Card> m_communityCards;
+
+	std::optional<ShowdownResult> m_showdownResult;
 
 	BotDifficulty m_difficulty;
 	std::unique_ptr<IBotStrategy> m_botStrategy;

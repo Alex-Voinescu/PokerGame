@@ -152,8 +152,8 @@ MainMenuWidget::MainMenuWidget(QWidget* parent)
     profileLayout->addWidget(difficultyLabel);
 
     difficultyInput = new QComboBox();
-    difficultyInput->addItems({ "Easy", "Medium", "Hard" });
-    difficultyInput->setCurrentIndex(1);
+    difficultyInput->addItem("Easy");
+    difficultyInput->setCurrentIndex(0);
     profileLayout->addWidget(difficultyInput);
 
     profileLayout->addStretch();

@@ -20,6 +20,7 @@ public:
 	std::vector<PlayerInfo> getPlayers() const override;
 	std::vector<Card> getCommunityCards() const override;
 	std::optional<std::array<Card, 2>> getHumanPlayerCards() const override;
+	const std::optional<ShowdownResult>& getShowdownResult() const override;
 	int getHumanPlayerCurrentBetRound() const override;
 	int getMinimumRaiseAmount() const override;
 
@@ -27,6 +28,10 @@ public:
 	int getPot() const override;
 	int getCurrentPlayerIndex() const override;
 	int getCurrentBet() const override;
+
+	int getDealerIndex() const override;
+	int getSmallBlindPlayerIndex() const override;
+	int getBigBlindPlayerIndex() const override;
 
 	bool isGameOver() const override;
 private:
