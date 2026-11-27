@@ -344,7 +344,7 @@ void PokerTableWidget::startNextHand()
 	if (m_game->isGameOver())
 	{
 		m_handActive = false;
-		
+
 		if (m_botTimer)
 			m_botTimer->stop();
 
@@ -362,7 +362,7 @@ void PokerTableWidget::startNextHand()
 		}
 
 		statusText = humanWon ? "YOU WIN!" : "YOU LOST!";
-		
+
 		update();
 		return;
 	}
@@ -792,7 +792,7 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 	painter.setBrush(Qt::NoBrush);
 	painter.drawEllipse(QRectF(115, 125, 770, 475));
 
-	auto drawAvatar = [&](int index, int centerX, int centerY, int size)
+	auto drawAvatar = [&](int index, int centerX, int centerY, int size, bool faded)
 		{
 			const QString path = QString(":/avatars/avatar_%1.png")
 				.arg(index + 1, 2, 10, QChar('0'));
@@ -824,6 +824,12 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 				painter.fillPath(clip, QColor("#174d35"));
 			}
 
+			//Fade the avatar for Folded and Eliminated players.
+			if (faded)
+			{
+				painter.fillPath(clip, QColor(0, 0, 0, 130));
+			}
+
 			painter.restore();
 
 			painter.setPen(QPen(QColor("#e7c45d"), 3));
@@ -843,7 +849,8 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 		int x,
 		int y,
 		bool isHuman,
-		bool active)
+		bool active,
+		PlayerStatus status)
 		{
 			const int avatarSize = isHuman ? 78 : 66;
 
@@ -859,7 +866,37 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 				);
 			}
 
-			drawAvatar(index, x, y, avatarSize);
+			//Folded and Eliminated players have faded avatars.
+			const bool faded =
+				status == PlayerStatus::Folded ||
+				status == PlayerStatus::Eliminated;
+
+			drawAvatar(index, x, y, avatarSize, faded);
+
+			if (status == PlayerStatus::AllIn)
+			{
+				const int badgeX = isHuman ? x + 5 : x - 38;
+				const int badgeY = y - avatarSize / 2 - (isHuman ? 58 : 28);
+
+				QRectF allInBadge(
+					badgeX,
+					badgeY,
+					76,
+					21
+				);
+
+				painter.setPen(QPen(QColor("#ffb74d"), 2));
+				painter.setBrush(QColor("#573719"));
+				painter.drawRoundedRect(allInBadge, 7, 7);
+
+				painter.setPen(QColor("#ffb74d"));
+				painter.setFont(QFont("Georgia", 9, QFont::Bold));
+				painter.drawText(
+					allInBadge,
+					Qt::AlignCenter,
+					"ALL-IN"
+				);
+			}
 
 			QRectF plaque(x - 82, y + avatarSize / 2 + 5, 164, 75);
 
@@ -885,7 +922,41 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 				chips
 			);
 
-			if (!handRank.isEmpty())
+			//Display the player's status.
+			QString statusLabel;
+			QColor statusColor;
+
+			switch (status)
+			{
+			case PlayerStatus::Active:
+				break;
+
+			case PlayerStatus::Folded:
+				statusLabel = "FOLDED";
+				statusColor = QColor("#e57373");
+				break;
+
+			case PlayerStatus::AllIn:
+				break;
+
+			case PlayerStatus::Eliminated:
+				statusLabel = "ELIMINATED";
+				statusColor = QColor("#9e9e9e");
+				break;
+			}
+
+			if (!statusLabel.isEmpty())
+			{
+				painter.setPen(statusColor);
+				painter.setFont(QFont("Georgia", 9, QFont::Bold));
+				painter.drawText(
+					QRectF(plaque.left() + 4, plaque.top() + 43,
+						plaque.width() - 8, 22),
+					Qt::AlignCenter,
+					statusLabel
+				);
+			}
+			else if (!handRank.isEmpty())
 			{
 				painter.setPen(QColor("#8ee521"));
 				painter.setFont(QFont("Georgia", 9, QFont::Bold));
@@ -1022,7 +1093,8 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 			botX[seatIndex],
 			botY[seatIndex],
 			false,
-			i == m_currentPlayerIndex
+			i == m_currentPlayerIndex,
+			player.status
 		);
 
 		//Draw player's private cards
@@ -1125,7 +1197,8 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 			"",
 			500, 520,
 			true,
-			m_currentPlayerIndex == 0
+			m_currentPlayerIndex == 0,
+			humanPlayer.status
 		);
 	}
 
