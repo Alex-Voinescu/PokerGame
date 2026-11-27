@@ -29,6 +29,10 @@ public:
 	int getCurrentPlayerIndex() const override;
 	int getCurrentBet() const override;
 
+	int getDealerIndex() const override;
+	int getSmallBlindPlayerIndex() const override;
+	int getBigBlindPlayerIndex() const override;
+
 	bool isGameOver() const override;
 private:
 	void dispatchEvents();

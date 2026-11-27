@@ -133,6 +133,21 @@ int Game::getCurrentBet() const
 	return m_pokerTable.getCurrentBet();
 }
 
+int Game::getDealerIndex() const
+{
+	return m_pokerTable.getDealerIndex();
+}
+
+int Game::getSmallBlindPlayerIndex() const
+{
+	return m_pokerTable.getSmallBlindPlayerIndex();
+}
+
+int Game::getBigBlindPlayerIndex() const
+{
+	return m_pokerTable.getBigBlindPlayerIndex();
+}
+
 bool Game::isGameOver() const
 {
 	return m_pokerTable.isGameOver();

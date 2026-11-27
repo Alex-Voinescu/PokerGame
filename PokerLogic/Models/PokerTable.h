@@ -22,7 +22,7 @@ public:
 	PokerTable(const std::string& playerName, BotDifficulty difficulty);
 
 	void startHand();
-	
+
 	bool processAction(int playerIndex, PlayerAction action, int amount);
 	bool processNextBotTurn();
 
@@ -34,6 +34,10 @@ public:
 	int getCurrentBet() const;
 	int getMinimumRaiseAmount() const;
 
+	int	getDealerIndex() const;
+	int getSmallBlindPlayerIndex() const;
+	int getBigBlindPlayerIndex() const;
+
 	const std::optional<ShowdownResult>& getShowdownResult() const;
 
 	bool isGameOver() const;
@@ -41,7 +45,7 @@ public:
 	std::vector<GameEvent> takeEvents();
 private:
 	bool processActionInternal(int playerIndex, PlayerAction action, int amount);
-	
+
 	void initializeDeck();
 
 	void dealPrivateCards();
@@ -66,7 +70,7 @@ private:
 	std::vector<ShowdownPlayerResult> evaluateShowdownPlayers(
 		const std::vector<Pot>& pots
 	) const;
-	
+
 	std::vector<int> determineWinners(
 		const Pot& pot,
 		const std::vector<ShowdownPlayerResult>& evaluatedPlayers
@@ -76,7 +80,7 @@ private:
 		int remainder,
 		int& totalDistributed);
 	void distributeSinglePot(
-		const Pot& pot, 
+		const Pot& pot,
 		int& totalDistributed,
 		const std::vector<ShowdownPlayerResult>& evaluatedPlayers
 	);

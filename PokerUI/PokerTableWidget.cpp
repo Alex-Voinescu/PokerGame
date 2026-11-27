@@ -303,6 +303,10 @@ void PokerTableWidget::refreshGameState()
 	m_currentPlayerIndex = m_game->getCurrentPlayerIndex();
 	m_currentBet = m_game->getCurrentBet();
 
+	m_dealerIndex = m_game->getDealerIndex();
+	m_smallBlindPlayerIndex = m_game->getSmallBlindPlayerIndex();
+	m_bigBlindPlayerIndex = m_game->getBigBlindPlayerIndex();
+
 	m_currentStage = m_game->getCurrentStage();
 
 	update();
@@ -850,7 +854,10 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 		int y,
 		bool isHuman,
 		bool active,
-		PlayerStatus status)
+		PlayerStatus status,
+		bool isDealer,
+		bool isSmallBlind,
+		bool isBigBlind)
 		{
 			const int avatarSize = isHuman ? 78 : 66;
 
@@ -873,6 +880,40 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 
 			drawAvatar(index, x, y, avatarSize, faded);
 
+			//Draw dealer and blind indicators.
+			QString positionLabel;
+
+			if (isDealer)
+				positionLabel += "D";
+
+			if (isSmallBlind)
+				positionLabel += positionLabel.isEmpty() ? "SB" : "/SB";
+
+			if (isBigBlind)
+				positionLabel += positionLabel.isEmpty() ? "BB" : "/BB";
+
+			if (!positionLabel.isEmpty())
+			{
+				const int badgeWidth = positionLabel.length() > 2 ? 48 : 34;
+
+				QRectF positionBadge(
+					x + avatarSize / 2 - 5,
+					y - avatarSize / 2 + 5,
+					badgeWidth,
+					21
+				);
+
+				painter.setPen(QPen(QColor("#f6d675"), 2));
+				painter.setBrush(QColor("#173c2a"));
+				painter.drawRoundedRect(positionBadge, 7, 7);
+
+				painter.setPen(QColor("#f6d675"));
+				painter.setFont(QFont("Georgia", 9, QFont::Bold));
+				painter.drawText(positionBadge, Qt::AlignCenter, positionLabel);
+			}
+			
+			
+			
 			if (status == PlayerStatus::AllIn)
 			{
 				const int badgeX = isHuman ? x + 5 : x - 38;
@@ -1094,7 +1135,10 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 			botY[seatIndex],
 			false,
 			i == m_currentPlayerIndex,
-			player.status
+			player.status,
+			i == m_dealerIndex,
+			m_handActive && i == m_smallBlindPlayerIndex,
+			m_handActive && i == m_bigBlindPlayerIndex
 		);
 
 		//Draw player's private cards
@@ -1198,7 +1242,10 @@ void PokerTableWidget::paintEvent(QPaintEvent* event)
 			500, 520,
 			true,
 			m_currentPlayerIndex == 0,
-			humanPlayer.status
+			humanPlayer.status,
+			m_dealerIndex == 0,
+			m_handActive && m_smallBlindPlayerIndex == 0,
+			m_handActive && m_bigBlindPlayerIndex == 0
 		);
 	}
 

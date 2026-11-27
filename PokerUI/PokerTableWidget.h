@@ -69,6 +69,10 @@ private:
     int m_currentPlayerIndex = -1;
     int m_currentBet = 0;
 
+    int m_dealerIndex = -1;
+    int m_smallBlindPlayerIndex = -1;
+    int m_bigBlindPlayerIndex = -1;
+
     int m_raiseMinimum = 0;
     int m_raiseMaximum = 0;
     PlayerAction m_pendingBetAction = PlayerAction::Raise;

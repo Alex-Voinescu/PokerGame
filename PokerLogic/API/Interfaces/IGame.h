@@ -52,5 +52,9 @@ public:
 	virtual int getCurrentPlayerIndex() const = 0;
 	virtual int getCurrentBet() const = 0;
 
+	virtual int getDealerIndex() const = 0;
+	virtual int getSmallBlindPlayerIndex() const = 0;
+	virtual int getBigBlindPlayerIndex() const = 0;
+
 	virtual bool isGameOver() const = 0;
 };

@@ -136,6 +136,21 @@ int PokerTable::getMinimumRaiseAmount() const
 		: m_lastFullRaiseAmount;
 }
 
+int PokerTable::getDealerIndex() const
+{
+	return m_dealerIndex;
+}
+
+int PokerTable::getSmallBlindPlayerIndex() const
+{
+	return m_smallBlindPlayerIndex;
+}
+
+int PokerTable::getBigBlindPlayerIndex() const
+{
+	return m_bigBlindPlayerIndex;
+}
+
 const std::optional<ShowdownResult>& PokerTable::getShowdownResult() const
 {
 	return m_showdownResult;
