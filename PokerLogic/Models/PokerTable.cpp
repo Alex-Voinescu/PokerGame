@@ -143,6 +143,15 @@ const std::optional<ShowdownResult>& PokerTable::getShowdownResult() const
 
 bool PokerTable::isGameOver() const
 {
+	for (const Player& player : m_players)
+	{
+		if (player.getPlayerType() == PlayerType::Human &&
+			player.getChips() <= 0)
+		{
+			return true;
+		}
+	}
+
 	return getPlayersWithChipsCount() < 2;
 }
 

@@ -344,8 +344,26 @@ void PokerTableWidget::startNextHand()
 	if (m_game->isGameOver())
 	{
 		m_handActive = false;
-		statusText = "Game Over!";
+		
+		if (m_botTimer)
+			m_botTimer->stop();
+
 		refreshGameState();
+
+		bool humanWon = false;
+
+		for (const PlayerInfo& player : m_players)
+		{
+			if (player.type == PlayerType::Human)
+			{
+				humanWon = (player.chips > 0);
+				break;
+			}
+		}
+
+		statusText = humanWon ? "YOU WIN!" : "YOU LOST!";
+		
+		update();
 		return;
 	}
 
