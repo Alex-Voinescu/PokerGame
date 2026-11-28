@@ -253,6 +253,19 @@ bool EasyStrategy::hasStraightDraw(
 	return false;
 }
 
+double EasyStrategy::calculatePotOdds(
+	const BotDecisionContext& context
+) const
+{
+	if (context.callAmount <= 0)
+		return 0.0;
+
+	double potSize = static_cast<double>(context.potSize);
+	double callAmount = static_cast<double>(context.callAmount);
+
+	return callAmount / (potSize + callAmount);
+}
+
 bool EasyStrategy::isSuited(
 	const std::array<Card, 2>& privateCards
 ) const
