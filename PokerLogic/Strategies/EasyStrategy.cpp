@@ -179,6 +179,26 @@ bool EasyStrategy::hasFlushDraw(
 	const BotDecisionContext& context
 ) const
 {
+	std::array<int, 4> suitCounts{};
+
+	for (const Card& card : context.privateCards)
+	{
+		int suitIndex = static_cast<int>(card.getSuit());
+		suitCounts[suitIndex]++;
+	}
+
+	for (const Card& card : context.communityCards)
+	{
+		int suitIndex = static_cast<int>(card.getSuit());
+		suitCounts[suitIndex]++;
+	}
+
+	for (int count : suitCounts)
+	{
+		if (count == 4)
+			return true;
+	}
+
 	return false;
 }
 
