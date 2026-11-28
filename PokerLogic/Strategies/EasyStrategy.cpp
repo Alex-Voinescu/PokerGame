@@ -202,6 +202,57 @@ bool EasyStrategy::hasFlushDraw(
 	return false;
 }
 
+bool EasyStrategy::hasStraightDraw(
+	const BotDecisionContext& context
+) const
+{
+	std::array<bool, 15> ranks{};
+
+	for (const Card& card : context.privateCards)
+	{
+		int rank = static_cast<int>(card.getRank());
+		ranks[rank] = true;
+	}
+
+	for (const Card& card : context.communityCards)
+	{
+		int rank = static_cast<int>(card.getRank());
+		ranks[rank] = true;
+	}
+
+	//Check all possible 5-card sequences (2-6 through 10-A).
+	for (int startRank = 2; startRank <= 10; startRank++)
+	{
+		int consecutiveRanks = 0;
+
+		for (int rank = startRank; rank < startRank + 5; rank++)
+		{
+			if (ranks[rank])
+				consecutiveRanks++;
+		}
+
+		if (consecutiveRanks == 4)
+			return true;
+	}
+
+	//Special case: Ace-low straight (A-2-3-4-5).
+	if (ranks[14])
+	{
+		int consecutiveRanks = 0;
+
+		for (int rank = 2; rank <= 5; rank++)
+		{
+			if (ranks[rank])
+				consecutiveRanks++;
+		}
+
+		if (consecutiveRanks == 3)
+			return true;
+	}
+
+	return false;
+}
+
 bool EasyStrategy::isSuited(
 	const std::array<Card, 2>& privateCards
 ) const
