@@ -156,6 +156,9 @@
     <ClInclude Include="Evaluation\HandResult.h">
       <Filter>Header Files\API\Models</Filter>
     </ClInclude>
+    <ClInclude Include="Strategies\BotDecisionContext.h">
+      <Filter>Header Files\Strategies</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Strategies\EasyStrategy.cpp">

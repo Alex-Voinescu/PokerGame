@@ -177,6 +177,7 @@
     <ClInclude Include="Models\Player.h" />
     <ClInclude Include="Models\PokerTable.h" />
     <ClInclude Include="Models\Pot.h" />
+    <ClInclude Include="Strategies\BotDecisionContext.h" />
     <ClInclude Include="Strategies\EasyStrategy.h" />
     <ClInclude Include="Strategies\IBotStrategy.h" />
   </ItemGroup>

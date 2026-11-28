@@ -8,12 +8,9 @@ class EasyStrategy : public IBotStrategy
 {
 public:
 	std::pair<PlayerAction, int> decideAction(
-		const std::array<Card, 2>& privateCards,
-		const std::vector<Card>& communityCards,
-		GameStage stage,
-		int callAmount,
-		int playerChips
+		const BotDecisionContext& context
 	) const override;
+
 private:
 	StartingHandStrength evaluateStartingHand(
 		const std::array<Card, 2>& privateCards

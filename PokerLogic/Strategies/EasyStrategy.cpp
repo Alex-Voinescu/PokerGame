@@ -12,45 +12,41 @@ namespace
 }
 
 std::pair<PlayerAction, int> EasyStrategy::decideAction(
-	const std::array<Card, 2>& privateCards,
-	const std::vector<Card>& communityCards,
-	GameStage stage,
-	int callAmount,
-	int playerChips
+	const BotDecisionContext& context
 ) const
 {
-	switch (stage)
+	switch (context.stage)
 	{
 	case GameStage::PreFlop:
 	{
 		StartingHandStrength handStrength =
-			evaluateStartingHand(privateCards);
+			evaluateStartingHand(context.privateCards);
 
 		switch (handStrength)
 		{
 		case StartingHandStrength::VeryGood:
-			if (playerChips >= callAmount + RAISE_AMOUNT)
+			if (context.playerChips >= context.callAmount + RAISE_AMOUNT)
 				return { PlayerAction::Raise, RAISE_AMOUNT };
 
-			return callAmount > 0
+			return context.callAmount > 0
 				? std::make_pair(PlayerAction::Call, 0)
 				: std::make_pair(PlayerAction::Check, 0);
 
 		case StartingHandStrength::Good:
-			return callAmount > 0
+			return context.callAmount > 0
 				? std::make_pair(PlayerAction::Call, 0)
 				: std::make_pair(PlayerAction::Check, 0);
 
 		case StartingHandStrength::Medium:
-			if (callAmount == 0)
+			if (context.callAmount == 0)
 				return { PlayerAction::Check, 0 };
 
-			return callAmount <= MEDIUM_MAX_CALL
+			return context.callAmount <= MEDIUM_MAX_CALL
 				? std::make_pair(PlayerAction::Call, 0)
 				: std::make_pair(PlayerAction::Fold, 0);
 
 		case StartingHandStrength::Weak:
-			return callAmount > 0
+			return context.callAmount > 0
 				? std::make_pair(PlayerAction::Fold, 0)
 				: std::make_pair(PlayerAction::Check, 0);
 		}
@@ -63,7 +59,9 @@ std::pair<PlayerAction, int> EasyStrategy::decideAction(
 	case GameStage::River:
 	{
 		HandResult currentHand =
-			HandEvaluator::evaluateCurrentHand(privateCards, communityCards);
+			HandEvaluator::evaluateCurrentHand(
+				context.privateCards, 
+				context.communityCards);
 
 		switch (currentHand.rank)
 		{
@@ -73,23 +71,23 @@ std::pair<PlayerAction, int> EasyStrategy::decideAction(
 		case HandRank::FullHouse:
 		case HandRank::Flush:
 		case HandRank::Straight:
-			if (callAmount == 0)
+			if (context.callAmount == 0)
 				return { PlayerAction::Bet, RAISE_AMOUNT };
 
-			if (playerChips >= callAmount + RAISE_AMOUNT)
+			if (context.playerChips >= context.callAmount + RAISE_AMOUNT)
 				return { PlayerAction::Raise, RAISE_AMOUNT };
 
 			return { PlayerAction::Call, 0 };
 
 		case HandRank::ThreeOfAKind:
 		case HandRank::TwoPair:
-			return callAmount > 0
+			return context.callAmount > 0
 				? std::make_pair(PlayerAction::Call, 0)
 				: std::make_pair(PlayerAction::Check, 0);
 			
 		case HandRank::OnePair:
 		case HandRank::HighCard:
-			return callAmount > 0
+			return context.callAmount > 0
 				? std::make_pair(PlayerAction::Fold, 0)
 				: std::make_pair(PlayerAction::Check, 0);
 		}
