@@ -161,7 +161,6 @@
     <ClInclude Include="Enums\PlayerAction.h" />
     <ClInclude Include="Enums\PlayerStatus.h" />
     <ClInclude Include="Enums\PlayerType.h" />
-    <ClInclude Include="Enums\StartingHandStrength.h" />
     <ClInclude Include="Evaluation\HandEvaluator.h" />
     <ClInclude Include="Evaluation\HandRank.h" />
     <ClInclude Include="Evaluation\HandResult.h" />

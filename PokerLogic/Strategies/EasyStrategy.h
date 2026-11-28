@@ -2,8 +2,6 @@
 
 #include "IBotStrategy.h"
 
-#include "../Enums/StartingHandStrength.h"
-
 class EasyStrategy : public IBotStrategy
 {
 public:
@@ -12,8 +10,28 @@ public:
 	) const override;
 
 private:
-	StartingHandStrength evaluateStartingHand(
+	//Preflop
+	double evaluateStartingHand(
 		const std::array<Card, 2>& privateCards
+	) const;
+
+	//Postflop
+	double evaluateHandStrength(
+		const BotDecisionContext& context
+	) const;
+
+	//Draw detection
+	bool hasFlushDraw(
+		const BotDecisionContext& context
+	) const;
+
+	bool hasStraightDraw(
+		const BotDecisionContext& context
+	) const;
+
+	//Pot odds
+	double calculatePotOdds(
+		const BotDecisionContext& context
 	) const;
 
 	bool isSuited(
