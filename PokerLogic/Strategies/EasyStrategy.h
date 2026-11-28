@@ -15,6 +15,13 @@ private:
 		const std::array<Card, 2>& privateCards
 	) const;
 
+	double calculateConnectivityBonus(
+		int highRank,
+		int lowRank
+	) const;
+
+	double calculateGapPenalty(int gap) const;
+
 	//Postflop
 	double evaluateHandStrength(
 		const BotDecisionContext& context
