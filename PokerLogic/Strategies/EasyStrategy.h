@@ -27,6 +27,10 @@ private:
 		const BotDecisionContext& context
 	) const;
 
+	double calculateTieBreakerScore(
+		const std::vector<CardRank>& tieBreakers
+	) const;
+
 	//Draw detection
 	bool hasFlushDraw(
 		const BotDecisionContext& context

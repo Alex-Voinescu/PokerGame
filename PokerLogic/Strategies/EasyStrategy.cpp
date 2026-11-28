@@ -1,6 +1,11 @@
 #include "EasyStrategy.h"
 
+#include "../Evaluation/HandEvaluator.h"
+
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <vector>
 #include <utility>
 
 std::pair<PlayerAction, int> EasyStrategy::decideAction(
@@ -39,9 +44,9 @@ double EasyStrategy::evaluateStartingHand(
 	if (suited)
 		combinationScore += 0.20;
 
-	combinationScore += 
+	combinationScore +=
 		calculateConnectivityBonus(highRank, lowRank) / 0.05 * 0.20;
-	combinationScore -= 
+	combinationScore -=
 		calculateGapPenalty(gap) / 0.12 * 0.20;
 
 	double score = baseScore * 0.75 +
@@ -100,6 +105,81 @@ double EasyStrategy::calculateGapPenalty(int gap) const
 	default:
 		return 0.12;
 	}
+}
+
+double EasyStrategy::evaluateHandStrength(
+	const BotDecisionContext& context) const
+{
+	HandResult handResult = HandEvaluator::evaluateCurrentHand(
+		context.privateCards,
+		context.communityCards
+	);
+
+	constexpr double CATEGORY_RANGE = 0.099;
+
+	int categoryIndex = 0;
+
+	switch (handResult.rank)
+	{
+	case HandRank::HighCard:		categoryIndex = 0; break;
+	case HandRank::OnePair:			categoryIndex = 1; break;
+	case HandRank::TwoPair:			categoryIndex = 2; break;
+	case HandRank::ThreeOfAKind:	categoryIndex = 3; break;
+	case HandRank::Straight:		categoryIndex = 4; break;
+	case HandRank::Flush:			categoryIndex = 5; break;
+	case HandRank::FullHouse:		categoryIndex = 6; break;
+	case HandRank::FourOfAKind:		categoryIndex = 7; break;
+	case HandRank::StraightFlush:	categoryIndex = 8; break;
+	case HandRank::RoyalFlush:		return 1.0;
+	default:						return 0.0;
+	}
+
+	double categoryBase = categoryIndex * CATEGORY_RANGE;
+
+	double tieBreakerScore = calculateTieBreakerScore(
+		handResult.tieBreakers
+	);
+
+	return std::clamp(
+		categoryBase + tieBreakerScore * CATEGORY_RANGE,
+		0.0,
+		1.0
+	);
+}
+
+double EasyStrategy::calculateTieBreakerScore(
+	const std::vector<CardRank>& tieBreakers
+) const
+{
+	if (tieBreakers.empty())
+		return 0.0;
+
+	constexpr double BASE = 13.0;
+	constexpr double MAX_RANK_DIGIT = 12.0;
+
+	double score = 0.0;
+	double maxScore = 0.0;
+
+	for (const CardRank& cardRank : tieBreakers)
+	{
+		double rank = static_cast<double>(
+			static_cast<int>(cardRank)
+			);
+
+		double normalizedRank = rank - 2.0;
+
+		score = score * BASE + normalizedRank;
+		maxScore = maxScore * BASE + MAX_RANK_DIGIT;
+	}
+
+	return maxScore > 0.0 ? score / maxScore : 0.0;
+}
+
+bool EasyStrategy::hasFlushDraw(
+	const BotDecisionContext& context
+) const
+{
+	return false;
 }
 
 bool EasyStrategy::isSuited(
