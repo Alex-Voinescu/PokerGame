@@ -2,21 +2,38 @@
 
 #include "IBotStrategy.h"
 
-#include "../Enums/StartingHandStrength.h"
-
 class EasyStrategy : public IBotStrategy
 {
 public:
 	std::pair<PlayerAction, int> decideAction(
-		const std::array<Card, 2>& privateCards,
-		const std::vector<Card>& communityCards,
-		GameStage stage,
-		int callAmount,
-		int playerChips
+		const BotDecisionContext& context
 	) const override;
+
 private:
-	StartingHandStrength evaluateStartingHand(
+	//Preflop
+	double evaluateStartingHand(
 		const std::array<Card, 2>& privateCards
+	) const;
+
+	double calculateConnectivityBonus(
+		int highRank,
+		int lowRank
+	) const;
+
+	double calculateGapPenalty(int gap) const;
+
+	//Postflop
+	double evaluateHandStrength(
+		const BotDecisionContext& context
+	) const;
+
+	double calculateTieBreakerScore(
+		const std::vector<CardRank>& tieBreakers
+	) const;
+
+	//Pot odds
+	double calculatePotOdds(
+		const BotDecisionContext& context
 	) const;
 
 	bool isSuited(

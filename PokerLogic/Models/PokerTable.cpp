@@ -73,14 +73,22 @@ bool PokerTable::processNextBotTurn()
 
 	int callAmount = m_currentBetRound -
 		player.getCurrentBetRound();
-
-	auto [action, amount] = m_botStrategy->decideAction(
+	
+	BotDecisionContext context{
 		*privateCards,
 		m_communityCards,
 		m_currentStage,
 		callAmount,
-		player.getChips()
-	);
+		getMinimumRaiseAmount(),
+		player.getChips(),
+		m_pot,
+		getPlayersInHandCount(),
+		getPlayersWhoCanActCount(),
+		m_currentPlayerIndex,
+		m_dealerIndex
+	};
+
+	auto [action, amount] = m_botStrategy->decideAction(context);
 
 	if (processActionInternal(m_currentPlayerIndex, action, amount))
 		return true;
@@ -744,7 +752,7 @@ bool PokerTable::isActionValid(int playerIndex, PlayerAction action, int amount)
 	{
 		return getPlayersWhoCanActCount() > 1 &&
 			m_currentBetRound > 0 &&
-			m_players[playerIndex].getCurrentBetRound() < m_currentBetRound &&
+			m_players[playerIndex].getCurrentBetRound() <= m_currentBetRound &&
 			isRaiseReopened(playerIndex) &&
 			amount >= m_lastFullRaiseAmount &&
 			amount + (m_currentBetRound - m_players[playerIndex].getCurrentBetRound())

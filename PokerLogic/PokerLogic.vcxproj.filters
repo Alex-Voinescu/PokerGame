@@ -31,9 +31,6 @@
     <Filter Include="Source Files\Strategies">
       <UniqueIdentifier>{4cfc8076-e4b5-4dde-a6c1-f39b526a0b3b}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\Enums">
-      <UniqueIdentifier>{989b5179-a630-4a88-a4a7-72d098f2ce1e}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Header Files\Database">
       <UniqueIdentifier>{5112142b-98dd-42dd-a0ff-00be0184fb7d}</UniqueIdentifier>
     </Filter>
@@ -77,9 +74,6 @@
     </ClInclude>
     <ClInclude Include="Strategies\EasyStrategy.h">
       <Filter>Header Files\Strategies</Filter>
-    </ClInclude>
-    <ClInclude Include="Enums\StartingHandStrength.h">
-      <Filter>Header Files\Enums</Filter>
     </ClInclude>
     <ClInclude Include="Factories\BotStrategyFactory.h">
       <Filter>Header Files\Factories</Filter>
@@ -155,6 +149,9 @@
     </ClInclude>
     <ClInclude Include="Evaluation\HandResult.h">
       <Filter>Header Files\API\Models</Filter>
+    </ClInclude>
+    <ClInclude Include="Strategies\BotDecisionContext.h">
+      <Filter>Header Files\Strategies</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
