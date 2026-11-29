@@ -14,6 +14,7 @@ struct BotDecisionContext
 	GameStage stage;
 
 	int callAmount;
+	int minimumRaiseAmount;
 	int playerChips;
 	int potSize;
 

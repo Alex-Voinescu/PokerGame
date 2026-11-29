@@ -31,15 +31,6 @@ private:
 		const std::vector<CardRank>& tieBreakers
 	) const;
 
-	//Draw detection
-	bool hasFlushDraw(
-		const BotDecisionContext& context
-	) const;
-
-	bool hasStraightDraw(
-		const BotDecisionContext& context
-	) const;
-
 	//Pot odds
 	double calculatePotOdds(
 		const BotDecisionContext& context

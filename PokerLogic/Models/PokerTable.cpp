@@ -79,6 +79,7 @@ bool PokerTable::processNextBotTurn()
 		m_communityCards,
 		m_currentStage,
 		callAmount,
+		getMinimumRaiseAmount(),
 		player.getChips(),
 		m_pot,
 		getPlayersInHandCount(),
@@ -751,7 +752,7 @@ bool PokerTable::isActionValid(int playerIndex, PlayerAction action, int amount)
 	{
 		return getPlayersWhoCanActCount() > 1 &&
 			m_currentBetRound > 0 &&
-			m_players[playerIndex].getCurrentBetRound() < m_currentBetRound &&
+			m_players[playerIndex].getCurrentBetRound() <= m_currentBetRound &&
 			isRaiseReopened(playerIndex) &&
 			amount >= m_lastFullRaiseAmount &&
 			amount + (m_currentBetRound - m_players[playerIndex].getCurrentBetRound())

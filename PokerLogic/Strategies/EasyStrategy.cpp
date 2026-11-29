@@ -8,11 +8,130 @@
 #include <vector>
 #include <utility>
 
+namespace
+{
+	constexpr double WEAK_HAND_THRESHOLD = 0.35;
+	constexpr double MEDIUM_HAND_THRESHOLD = 0.65;
+
+	constexpr double WEAK_HAND_MAX_POT_ODDS = 0.08;
+	constexpr double MEDIUM_HAND_MAX_POT_ODDS = 0.20;
+	constexpr double STRONG_HAND_MAX_POT_ODDS = 0.35;
+
+	constexpr double STRONG_HAND_RAISE_THRESHOLD = 0.80;
+
+	constexpr double PREMIUM_HAND_THRESHOLD = 0.90;
+
+	//Postflop
+	constexpr double POSTFLOP_CALL_THRESHOLD = 0.10;
+	constexpr double POSTFLOP_BET_THRESHOLD = 0.30;
+	constexpr double POSTFLOP_RAISE_THRESHOLD = 0.40;
+}
+
 std::pair<PlayerAction, int> EasyStrategy::decideAction(
 	const BotDecisionContext& context
 ) const
 {
-	return { PlayerAction::Check, 0 };
+	if (context.stage == GameStage::PreFlop)
+	{
+		double handStrength = evaluateStartingHand(
+			context.privateCards
+		);
+
+		double potOdds = calculatePotOdds(context);
+
+		//Preflop decision logic
+
+		double maxPotOdds = WEAK_HAND_MAX_POT_ODDS;
+
+		if (handStrength > MEDIUM_HAND_THRESHOLD)
+			maxPotOdds = STRONG_HAND_MAX_POT_ODDS;
+		else if (handStrength >= WEAK_HAND_THRESHOLD)
+			maxPotOdds = MEDIUM_HAND_MAX_POT_ODDS;
+
+		//Raise
+		if (handStrength >= STRONG_HAND_RAISE_THRESHOLD &&
+			potOdds <= maxPotOdds &&
+			context.playersWhoCanAct > 1)
+		{
+			double raisePercentage = 0.50;
+
+			if (handStrength >= PREMIUM_HAND_THRESHOLD)
+				raisePercentage = 0.75;
+
+			int raiseAmount = static_cast<int>(
+				context.potSize * raisePercentage
+				);
+
+			raiseAmount = std::max(
+				raiseAmount,
+				context.minimumRaiseAmount
+			);
+
+			if (context.callAmount + raiseAmount <= context.playerChips)
+				return { PlayerAction::Raise, raiseAmount };
+		}
+
+		// Check if there is no amount to call
+		if (context.callAmount <= 0)
+			return { PlayerAction::Check, 0 };
+
+		//Call or Fold
+		if (potOdds <= maxPotOdds)
+			return { PlayerAction::Call, 0 };
+
+		return { PlayerAction::Fold, 0 };
+	}
+
+	//Postflop decision logic
+
+	double handStrength = evaluateHandStrength(context);
+	double potOdds = calculatePotOdds(context);
+
+	double maxPotOdds = WEAK_HAND_MAX_POT_ODDS;
+
+	if (handStrength >= POSTFLOP_RAISE_THRESHOLD)
+		maxPotOdds = STRONG_HAND_MAX_POT_ODDS;
+	else if (handStrength >= POSTFLOP_BET_THRESHOLD)
+		maxPotOdds = MEDIUM_HAND_MAX_POT_ODDS;
+
+	//Bet
+	if (context.callAmount <= 0)
+	{
+		if (handStrength >= POSTFLOP_BET_THRESHOLD)
+		{
+			int betAmount = std::max(
+				static_cast<int>(context.potSize * 0.50),
+				context.minimumRaiseAmount
+			);
+
+			if (betAmount <= context.playerChips)
+				return { PlayerAction::Bet, betAmount };
+		}
+
+		return { PlayerAction::Check , 0 };
+	}
+
+	//Raise 
+	if (handStrength >= POSTFLOP_RAISE_THRESHOLD &&
+		context.playersWhoCanAct > 1)
+	{
+		int raiseAmount = std::max(
+			static_cast<int>(context.potSize * 0.50),
+			context.minimumRaiseAmount
+		);
+
+		if (context.callAmount + raiseAmount <= context.playerChips)
+			return { PlayerAction::Raise, raiseAmount };
+	}
+
+	//Call or Fold
+	if (handStrength >= POSTFLOP_CALL_THRESHOLD &&
+		potOdds <= maxPotOdds)
+	{
+		return { PlayerAction::Call, 0 };
+	}
+
+	return { PlayerAction::Fold, 0 };
 }
 
 double EasyStrategy::evaluateStartingHand(
@@ -175,95 +294,21 @@ double EasyStrategy::calculateTieBreakerScore(
 	return maxScore > 0.0 ? score / maxScore : 0.0;
 }
 
-bool EasyStrategy::hasFlushDraw(
-	const BotDecisionContext& context
-) const
-{
-	std::array<int, 4> suitCounts{};
-
-	for (const Card& card : context.privateCards)
-	{
-		int suitIndex = static_cast<int>(card.getSuit());
-		suitCounts[suitIndex]++;
-	}
-
-	for (const Card& card : context.communityCards)
-	{
-		int suitIndex = static_cast<int>(card.getSuit());
-		suitCounts[suitIndex]++;
-	}
-
-	for (int count : suitCounts)
-	{
-		if (count == 4)
-			return true;
-	}
-
-	return false;
-}
-
-bool EasyStrategy::hasStraightDraw(
-	const BotDecisionContext& context
-) const
-{
-	std::array<bool, 15> ranks{};
-
-	for (const Card& card : context.privateCards)
-	{
-		int rank = static_cast<int>(card.getRank());
-		ranks[rank] = true;
-	}
-
-	for (const Card& card : context.communityCards)
-	{
-		int rank = static_cast<int>(card.getRank());
-		ranks[rank] = true;
-	}
-
-	//Check all possible 5-card sequences (2-6 through 10-A).
-	for (int startRank = 2; startRank <= 10; startRank++)
-	{
-		int consecutiveRanks = 0;
-
-		for (int rank = startRank; rank < startRank + 5; rank++)
-		{
-			if (ranks[rank])
-				consecutiveRanks++;
-		}
-
-		if (consecutiveRanks == 4)
-			return true;
-	}
-
-	//Special case: Ace-low straight (A-2-3-4-5).
-	if (ranks[14])
-	{
-		int consecutiveRanks = 0;
-
-		for (int rank = 2; rank <= 5; rank++)
-		{
-			if (ranks[rank])
-				consecutiveRanks++;
-		}
-
-		if (consecutiveRanks == 3)
-			return true;
-	}
-
-	return false;
-}
-
 double EasyStrategy::calculatePotOdds(
 	const BotDecisionContext& context
 ) const
 {
-	if (context.callAmount <= 0)
+	if (context.callAmount <= 0 || context.playerChips <= 0)
 		return 0.0;
 
 	double potSize = static_cast<double>(context.potSize);
-	double callAmount = static_cast<double>(context.callAmount);
 
-	return callAmount / (potSize + callAmount);
+	double effectiveCallAmount = static_cast<double>(
+		std::min(context.callAmount, context.playerChips)
+		);
+
+	return effectiveCallAmount /
+		(potSize + effectiveCallAmount);
 }
 
 bool EasyStrategy::isSuited(
